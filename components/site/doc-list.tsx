@@ -14,24 +14,24 @@ export function DocList({
 }) {
   if (docs.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted">
+      <p className="rounded-xl border border-dashed border-border px-4 py-12 text-center text-[14px] text-muted">
         {empty}
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <ul className="overflow-hidden rounded-xl border border-border bg-bg">
       {docs.map((doc) => (
-        <li key={`${doc.type}-${doc.slug}`}>
+        <li key={`${doc.type}-${doc.slug}`} className="border-b border-border last:border-b-0">
           <Link
             href={hrefFor(doc)}
-            className="group flex items-center gap-4 px-2 py-4 transition-colors hover:bg-subtle/60"
+            className="group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-subtle/60"
           >
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
+              <span className="flex items-baseline gap-2.5">
                 {doc.tag && (
-                  <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted">
+                  <span className="shrink-0 text-[12px] text-muted">
                     {doc.tag}
                   </span>
                 )}
@@ -40,7 +40,7 @@ export function DocList({
                 </span>
               </span>
               {doc.summary && (
-                <span className="mt-1 line-clamp-1 block text-[13px] leading-5 text-muted">
+                <span className="mt-1 line-clamp-1 block text-[14px] leading-6 text-muted">
                   {doc.summary}
                 </span>
               )}
@@ -68,7 +68,7 @@ export function DocList({
 
 export function TypeBadge({ type }: { type: DocType }) {
   return (
-    <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted">
+    <span className="text-[12px] text-muted">
       {type === "solution" ? "方案" : "文章"}
     </span>
   );

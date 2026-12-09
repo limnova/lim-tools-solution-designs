@@ -9,13 +9,16 @@ export function DocLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 py-10 sm:px-6 lg:px-10">
-      <MobileToc headings={headings} />
-      <div className="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,760px)_220px] xl:justify-between">
-        <article className="min-w-0 max-w-[760px]">{children}</article>
-        <div className="hidden xl:block">
-          <Toc headings={headings} />
-        </div>
+    <div
+      id="top"
+      className="grid grid-cols-1 lg:grid-cols-[minmax(0,768px)_280px] lg:items-start"
+    >
+      <article className="min-w-0 max-w-[768px] pb-16 pt-6 lg:pt-0">
+        <MobileToc headings={headings} />
+        {children}
+      </article>
+      <div className="hidden lg:block lg:pl-7">
+        <Toc headings={headings} />
       </div>
     </div>
   );
@@ -23,8 +26,6 @@ export function DocLayout({
 
 export function PageContainer({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[1000px] px-4 py-12 sm:px-6 lg:px-10">
-      {children}
-    </div>
+    <div className="w-full max-w-[768px] pb-16 pt-6 lg:pt-0">{children}</div>
   );
 }

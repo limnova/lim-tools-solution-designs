@@ -21,40 +21,40 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <PageContainer>
-      <header className="border-b border-border pb-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-fg">搜索</h1>
-        <p className="mt-3 text-[15px] leading-7 text-muted">
+      <header className="mb-8">
+        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
+          搜索
+        </h1>
+        <p className="mt-4 text-[18px] leading-7 text-muted">
           在标题、摘要和正文中查找关键词。
         </p>
-        <form action="/search" method="get" className="mt-5 flex max-w-xl gap-2">
+        <form action="/search" method="get" className="mt-6 flex max-w-xl gap-2">
           <input
             name="q"
             defaultValue={query}
             placeholder="输入关键词…"
             aria-label="搜索关键词"
-            className="h-10 min-w-0 flex-1 rounded-md border border-border bg-bg px-3 text-sm text-fg outline-none transition-colors placeholder:text-muted focus:border-accent"
+            className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-bg px-3 text-[14px] text-fg outline-none transition-colors placeholder:text-muted focus:border-accent"
           />
           <button
             type="submit"
-            className="rounded-md bg-fg px-4 text-[13px] font-medium text-bg transition-opacity hover:opacity-85"
+            className="rounded-lg border border-border px-4 text-[14px] text-fg transition-colors hover:bg-subtle"
           >
             搜索
           </button>
         </form>
       </header>
 
-      <div className="mt-8">
-        {query ? (
-          <>
-            <p className="mb-4 text-[13px] text-muted">
-              「{query}」找到 {results.length} 篇内容
-            </p>
-            <DocList docs={results} empty="没有找到匹配的内容。" />
-          </>
-        ) : (
-          <p className="text-sm text-muted">输入关键词开始搜索。</p>
-        )}
-      </div>
+      {query ? (
+        <>
+          <p className="mb-4 text-[14px] text-muted">
+            「{query}」找到 {results.length} 篇内容
+          </p>
+          <DocList docs={results} empty="没有找到匹配的内容。" />
+        </>
+      ) : (
+        <p className="text-[14px] text-muted">输入关键词开始搜索。</p>
+      )}
     </PageContainer>
   );
 }

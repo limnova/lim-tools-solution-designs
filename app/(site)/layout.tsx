@@ -16,9 +16,9 @@ export default async function SiteLayout({
   return (
     <div className="min-h-dvh">
       <SiteHeader nav={nav} />
-      <div className="mx-auto flex w-full max-w-[1280px] items-start">
+      <div className="mx-auto grid w-full max-w-[1328px] grid-cols-1 px-5 sm:px-6 lg:grid-cols-[280px_minmax(0,1048px)] lg:px-0">
         <Sidebar nav={nav} />
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0">{children}</main>
       </div>
     </div>
   );

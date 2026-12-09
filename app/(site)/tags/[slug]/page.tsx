@@ -29,20 +29,16 @@ export default async function TagDetailPage({ params }: Props) {
 
   return (
     <PageContainer>
-      <header className="border-b border-border pb-8">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
-          Tag
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-fg">
+      <header className="mb-8">
+        <p className="text-[14px] text-muted">标签</p>
+        <h1 className="mt-2 text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
           {page.tag.name}
         </h1>
-        <p className="mt-3 text-[15px] leading-7 text-muted">
+        <p className="mt-3 text-[18px] leading-7 text-muted">
           共 {page.documents.length} 篇内容。
         </p>
       </header>
-      <div className="mt-8">
-        <DocList docs={page.documents} empty="这个标签下还没有已发布的内容。" />
-      </div>
+      <DocList docs={page.documents} empty="这个标签下还没有已发布的内容。" />
     </PageContainer>
   );
 }

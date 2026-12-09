@@ -15,15 +15,15 @@ export default async function SolutionsPage() {
 
   return (
     <PageContainer>
-      <header className="border-b border-border pb-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-fg">技术方案</h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted">
+      <header className="mb-8">
+        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
+          技术方案
+        </h1>
+        <p className="mt-4 max-w-[640px] text-[18px] leading-7 text-muted">
           每个方案记录背景、目标、设计、取舍和上线计划。重点不是结论，而是为什么这样选。
         </p>
       </header>
-      <div className="mt-8">
-        <DocList docs={docs} empty="还没有发布技术方案。" />
-      </div>
+      <DocList docs={docs} empty="还没有发布技术方案。" />
     </PageContainer>
   );
 }

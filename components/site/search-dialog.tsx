@@ -118,18 +118,9 @@ export function SearchDialog() {
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger
-        aria-label="搜索文档"
-        className="hidden h-8 items-center gap-2 rounded-md border border-border bg-panel px-2.5 text-[13px] text-muted transition-colors hover:border-muted/40 hover:text-fg sm:flex"
-      >
-        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-3.5">
-          <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.5" />
-          <path d="m13.5 13.5 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
+      <Dialog.Trigger className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-fg">
         搜索
-        <kbd className="ml-3 rounded border border-border bg-bg px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted">
-          ⌘K
-        </kbd>
+        <span className="text-muted">(Ctrl K)</span>
       </Dialog.Trigger>
 
       <Dialog.Portal>

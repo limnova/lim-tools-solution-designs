@@ -36,83 +36,69 @@ export async function DocDetail({
   await io();
   const minutes = readingTime(doc.content);
 
+  const solutionFacts =
+    doc.type === "solution"
+      ? [doc.meta.project, doc.meta.version, doc.meta.phase].filter(
+          (value): value is string => Boolean(value),
+        )
+      : [];
+
   return (
     <DocLayout headings={headings}>
-      <header className="border-b border-border pb-8">
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
-          <Link href={typeHref[doc.type]} className="transition-colors hover:text-fg">
-            {typeLabel[doc.type]}
-          </Link>
-          {doc.tags.map((tag) => (
-            <span key={tag.slug} className="flex items-center gap-2">
-              <span aria-hidden="true">/</span>
-              <Link
-                href={`/tags/${tag.slug}`}
-                className="transition-colors hover:text-fg"
-              >
-                {tag.name}
-              </Link>
-            </span>
-          ))}
-        </div>
-
-        <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-fg sm:text-4xl">
+      <header className="mb-8">
+        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
           {doc.title}
         </h1>
 
         {doc.summary && (
-          <p className="mt-4 max-w-[640px] text-[15.5px] leading-7 text-muted">
+          <p className="mt-4 max-w-[680px] text-[18px] leading-7 text-muted">
             {doc.summary}
           </p>
         )}
 
-        {doc.type === "solution" &&
-          (doc.meta.project || doc.meta.version || doc.meta.phase) && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {doc.meta.project && (
-                <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted">
-                  项目 · {doc.meta.project}
-                </span>
-              )}
-              {doc.meta.version && (
-                <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted">
-                  版本 · {doc.meta.version}
-                </span>
-              )}
-              {doc.meta.phase && (
-                <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted">
-                  阶段 · {doc.meta.phase}
-                </span>
-              )}
-            </div>
-          )}
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] leading-6 text-muted">
+          <Link
+            href={typeHref[doc.type]}
+            className="transition-colors hover:text-fg"
+          >
+            {typeLabel[doc.type]}
+          </Link>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2.5 text-[12px] text-muted">
+          {doc.tags.map((tag) => (
+            <Link
+              key={tag.slug}
+              href={`/tags/${tag.slug}`}
+              className="transition-colors hover:text-fg"
+            >
+              #{tag.name}
+            </Link>
+          ))}
+
+          {solutionFacts.map((fact, index) => (
+            <span key={`${fact}-${index}`}>{fact}</span>
+          ))}
+
           <time dateTime={doc.publishedAt ?? doc.updatedAt}>
-            更新于 {formatDate(doc.publishedAt ?? doc.updatedAt)}
+            {formatDate(doc.publishedAt ?? doc.updatedAt)}
           </time>
-          <span aria-hidden="true">·</span>
+
           <span>约 {minutes} 分钟</span>
         </div>
       </header>
 
-      <div className="mt-9">
-        <Markdown content={doc.content} />
-      </div>
+      <Markdown content={doc.content} />
 
       <nav
         aria-label="上一篇与下一篇"
-        className="mt-16 grid gap-3 border-t border-border pt-8 sm:grid-cols-2"
+        className="mt-16 grid gap-3 border-t border-border pt-6 sm:grid-cols-2"
       >
         {prev ? (
           <Link
             href={hrefFor(prev)}
-            className="group rounded-lg border border-border p-4 transition-colors hover:bg-subtle/60"
+            className="rounded-lg border border-border p-4 transition-colors hover:bg-subtle/60"
           >
-            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">
-              上一篇
-            </span>
-            <span className="mt-1 block text-sm font-medium text-fg">
+            <span className="text-[12px] text-muted">上一篇</span>
+            <span className="mt-1 block text-[14px] font-medium text-fg">
               {prev.title}
             </span>
           </Link>
@@ -122,12 +108,10 @@ export async function DocDetail({
         {next && (
           <Link
             href={hrefFor(next)}
-            className="group rounded-lg border border-border p-4 text-right transition-colors hover:bg-subtle/60"
+            className="rounded-lg border border-border p-4 text-right transition-colors hover:bg-subtle/60"
           >
-            <span className="text-[11px] uppercase tracking-[0.14em] text-muted">
-              下一篇
-            </span>
-            <span className="mt-1 block text-sm font-medium text-fg">
+            <span className="text-[12px] text-muted">下一篇</span>
+            <span className="mt-1 block text-[14px] font-medium text-fg">
               {next.title}
             </span>
           </Link>
