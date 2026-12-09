@@ -1,90 +1,134 @@
-# solution-designs
+# 蓝本 · Blueprint
 
-A Next.js 16 App Router application for solution designs.
+技术方案与文章的知识库。版式参考 [Base UI](https://base-ui.com) 文档：顶部栏、左侧分组导航、中间阅读列、右侧页内大纲。
 
-> **Status:** scaffolding stage. The default page is still in place; tooling, database access, and agent skills are set up, but no product features exist yet.
+> 公开阅读，作者登录后写作和发布。当前为单管理员模式。
 
-## Stack
+## 功能
 
-- [Next.js](https://nextjs.org) 16.5 (App Router, Turbopack) and React 19
-- TypeScript (strict mode)
-- Tailwind CSS 4
-- pnpm 11
-- PostgreSQL via `pg` and [Drizzle ORM](https://orm.drizzle.team)
-- zod for validation, zustand for client state
+- **技术方案 / 文章**两种内容类型，共用一套文档模型和渲染管线
+- 文档式阅读体验：分组侧栏、页内大纲、上一篇/下一篇
+- Markdown + GFM，Shiki 代码高亮，代码块一键复制
+- 中文友好搜索（`⌘K` / `Ctrl+K` 弹层，以及 `/search` 页面）
+- 标签聚合页
+- 写作后台：新建、编辑、草稿/发布、删除、标签自动创建
+- 明暗主题、移动端抽屉导航
+- Vitest 单元测试 + Playwright 端到端测试 + GitHub Actions
 
-## Getting started
+## 技术栈
 
-Prerequisites: Node.js >= 20.9 and pnpm 11.
+- Next.js 16.5（App Router、Turbopack、Cache Components）与 React 19
+- TypeScript strict、Tailwind CSS 4
+- [Base UI](https://base-ui.com) 无样式组件（Dialog、Tabs 等）
+- PostgreSQL + Drizzle ORM
+- Auth.js（NextAuth v5）+ Credentials provider
+- `react-markdown` + `remark-gfm` + `rehype-pretty-code`（Shiki）
+- zod 校验、pnpm 11
+
+## 快速开始
+
+要求 Node.js >= 20.9、pnpm 11，以及一个可用的 PostgreSQL。
 
 ```bash
 pnpm install
 cp .env.example .env.local
-# fill DATABASE_URL (pooled) and optionally DIRECT_URL (direct, for migrations)
+# 填写 DATABASE_URL、DIRECT_URL、AUTH_SECRET、ADMIN_EMAIL、ADMIN_PASSWORD
+pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+打开 [http://localhost:3000](http://localhost:3000)。后台在 [http://localhost:3000/login](http://localhost:3000/login)，使用 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登录。
 
-## Scripts
+生成 `AUTH_SECRET`：
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+## 脚本
 
 | Command | Description |
 | --- | --- |
-| `pnpm dev` | Start the development server |
-| `pnpm build` | Production build and type check |
-| `pnpm start` | Start the production server |
-| `pnpm lint` | Run ESLint |
-| `pnpm db:generate` | Generate a SQL migration from `db/schema.ts` |
-| `pnpm db:migrate` | Apply pending migrations |
-| `pnpm db:studio` | Open Drizzle Studio |
+| `pnpm dev` | 启动开发服务器 |
+| `pnpm build` | 生产构建和类型检查 |
+| `pnpm start` | 启动生产服务器 |
+| `pnpm lint` | ESLint |
+| `pnpm db:generate` | 根据 `db/schema.ts` 生成 SQL 迁移 |
+| `pnpm db:migrate` | 应用迁移 |
+| `pnpm db:seed` | 写入示例文档（可重复执行，按 slug 覆盖） |
+| `pnpm db:studio` | 打开 Drizzle Studio |
+| `pnpm test` | Vitest 单元测试 |
+| `pnpm test:e2e` | Playwright 端到端测试（自动启动 dev server） |
 
-## Project structure
+## 路由
+
+| 路径 | 说明 |
+| --- | --- |
+| `/` | 首页：最新方案与文章、标签入口 |
+| `/solutions` | 技术方案列表 |
+| `/solutions/[slug]` | 方案详情 |
+| `/articles` | 文章列表 |
+| `/articles/[slug]` | 文章详情 |
+| `/tags` | 标签列表 |
+| `/tags/[slug]` | 按标签聚合 |
+| `/search` | 搜索结果 |
+| `/login` | 作者登录 |
+| `/admin` | 后台文档列表 |
+| `/admin/documents/new` | 新建文档 |
+| `/admin/documents/[id]` | 编辑文档 |
+| `/api/search` | 搜索接口 |
+| `/api/auth/[...nextauth]` | Auth.js 路由 |
+
+## 数据模型
+
+- `documents`：标题、slug、摘要、Markdown 正文、类型（solution/article）、状态（draft/published）、发布时间、`meta` jsonb（技术方案的项目 / 版本 / 阶段 / 作者）
+- `tags`：标签名与 slug
+- `document_tags`：文档与标签的多对多关系
+
+列表查询按 `(type, status, published_at desc)` 建了复合索引；`slug` 全局唯一。中文搜索先用 `ILIKE`，数据量上来后再引入 trigram 或独立搜索服务。
+
+## 认证
+
+单管理员，账号来自环境变量，会话使用 JWT。后台和写入 Server Action 都会校验会话。
+
+部署前务必修改 `ADMIN_PASSWORD` 和 `AUTH_SECRET`。需要多人协作时，把 Credentials provider 换成 GitHub OAuth 并加作者表即可。
+
+## 部署
+
+目标平台是 Vercel，生产分支为 `master`。
+
+需要配置的环境变量：
+
+- `DATABASE_URL`：运行时的连接池地址
+- `DIRECT_URL`：迁移用的直连地址
+- `AUTH_SECRET`
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+- `NEXT_PUBLIC_SITE_URL`：站点公开地址，用于 sitemap、robots 和 metadata
+
+迁移不要放在请求路径里。建议在 CI 或发布步骤中执行 `pnpm db:migrate`。`pnpm build` 会读取数据库来预渲染公开页面，因此构建环境也需要能访问数据库。
+
+## 目录结构
 
 ```
-app/                  App Router pages and layouts
-db/
-  pool.ts             pg Pool singleton (server-only)
-  schema.ts           Drizzle table definitions
-  index.ts            Drizzle client
-drizzle/              Generated SQL migrations and journal
-drizzle.config.ts     drizzle-kit configuration
-.claude/skills/       Project-level agent skills (see its README)
-AGENTS.md             Next.js-managed upgrade reminders (do not hand-edit)
+app/                  App Router 页面与路由
+  (site)/             公开站点（文档壳）
+  (admin)/            写作后台
+  api/                搜索与 Auth.js 路由
+components/
+  site/               站点外壳、导航、大纲、文档列表
+  admin/              编辑器与预览
+  auth/               登录表单
+db/                   pool、Drizzle schema 与 client
+drizzle/              生成的 SQL 迁移
+lib/                  数据访问、Markdown、slug、导航类型
+scripts/seed.ts       示例数据
+tests/                单元测试与 Playwright E2E
+auth.ts               Auth.js 配置
 ```
 
-## Database workflow
+## 文档
 
-1. Define or change tables in `db/schema.ts`.
-2. Run `pnpm db:generate` and review the generated SQL under `drizzle/`.
-3. Run `pnpm db:migrate` against the target database.
-4. Import `db` from `@/db` in server code only:
-
-```ts
-import { db } from "@/db";
-import { projects } from "@/db/schema";
-```
-
-`db/pool.ts` and `db/index.ts` import `server-only`, so importing them from a client component fails at build time.
-
-Use the pooled `DATABASE_URL` at runtime and the direct `DIRECT_URL` for migrations. See `.env.example`.
-
-## Agent skills
-
-Project-level skills live in `.claude/skills/`:
-
-- `supabase-postgres-best-practices` — Postgres schema, SQL, indexes, migrations, pooling, RLS
-- `vercel-react-best-practices` — React and Next.js performance rules
-- `vercel-composition-patterns` — React component API design
-- `vercel-optimize` — Vercel cost/performance audits (requires the Vercel CLI and a linked project)
-
-`.claude/skills/README.md` records their upstream sources, versions, and update steps.
-
-## Documentation
-
-- Next.js docs: bundled under `node_modules/next/dist/docs/`
-- Project rules for Claude Code: `CLAUDE.md`
-- Next.js upgrade reminders: `AGENTS.md`
-
-## Deployment
-
-Deployment is not configured yet. The app targets Vercel; when linking the repository, set the production branch to `master`.
+- Next.js 文档：`node_modules/next/dist/docs/`
+- 项目规则：`CLAUDE.md`
+- 项目 skills：`.claude/skills/README.md`

@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: solution_designs
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: solution_designs
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U solution_designs"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://solution_designs:postgres@localhost:5432/solution_designs
+      DIRECT_URL: postgresql://solution_designs:postgres@localhost:5432/solution_designs
+      AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      ADMIN_EMAIL: admin@blueprint.local
+      ADMIN_PASSWORD: blueprint-admin
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm db:migrate
+
+      - run: pnpm db:seed
+
+      - run: pnpm lint
+
+      - run: pnpm test
+
+      - run: pnpm build
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm test:e2e

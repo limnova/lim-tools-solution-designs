@@ -1,5 +1,112 @@
+import { relations } from "drizzle-orm";
+import {
+  bigint,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
 /**
  * Drizzle schema. Define tables here with `pgTable` from `drizzle-orm/pg-core`.
  * Generate migrations with `pnpm db:generate`; they are written to ./drizzle.
  */
-export {};
+
+export const documentType = pgEnum("document_type", ["solution", "article"]);
+export const documentStatus = pgEnum("document_status", ["draft", "published"]);
+
+export type DocumentMeta = {
+  /** Solution-only fields. */
+  project?: string;
+  version?: string;
+  phase?: string;
+  author?: string;
+};
+
+export const documents = pgTable(
+  "documents",
+  {
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    type: documentType("type").notNull(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    content: text("content").notNull(),
+    status: documentStatus("status").notNull().default("draft"),
+    meta: jsonb("meta").$type<DocumentMeta>().notNull().default({}),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("documents_slug_key").on(table.slug),
+    // List pages always filter by type and published status, then sort by date.
+    index("documents_type_status_published_idx").on(
+      table.type,
+      table.status,
+      table.publishedAt.desc(),
+    ),
+  ],
+);
+
+export const tags = pgTable(
+  "tags",
+  {
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+  },
+  (table) => [uniqueIndex("tags_slug_key").on(table.slug)],
+);
+
+export const documentTags = pgTable(
+  "document_tags",
+  {
+    documentId: bigint("document_id", { mode: "number" })
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    tagId: bigint("tag_id", { mode: "number" })
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.documentId, table.tagId] }),
+    // The composite PK covers document_id lookups; tag_id needs its own index.
+    index("document_tags_tag_id_idx").on(table.tagId),
+  ],
+);
+
+export const documentsRelations = relations(documents, ({ many }) => ({
+  documentTags: many(documentTags),
+}));
+
+export const tagsRelations = relations(tags, ({ many }) => ({
+  documentTags: many(documentTags),
+}));
+
+export const documentTagsRelations = relations(documentTags, ({ one }) => ({
+  document: one(documents, {
+    fields: [documentTags.documentId],
+    references: [documents.id],
+  }),
+  tag: one(tags, {
+    fields: [documentTags.tagId],
+    references: [tags.id],
+  }),
+}));
+
+export type Document = typeof documents.$inferSelect;
+export type NewDocument = typeof documents.$inferInsert;
+export type Tag = typeof tags.$inferSelect;
