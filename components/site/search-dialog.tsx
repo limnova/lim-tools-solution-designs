@@ -118,14 +118,14 @@ export function SearchDialog() {
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger className="flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-fg">
-        搜索
-        <span className="text-muted">(Ctrl K)</span>
+      <Dialog.Trigger className="inline-flex h-7 -ml-2 cursor-pointer items-center gap-1 rounded-[8px] px-2 text-[14px] leading-[22px] text-fg transition-colors hover:bg-control-1">
+        <span>搜索</span>
+        <span className="text-muted">(Ctrl+K)</span>
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />
-        <Dialog.Popup className="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-bg shadow-2xl">
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px]" />
+        <Dialog.Popup className="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[12px] border border-border bg-bg shadow-2xl">
           <Dialog.Title className="sr-only">搜索</Dialog.Title>
           <div className="flex items-center gap-3 border-b border-border px-4">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4 shrink-0 text-muted">

@@ -7,16 +7,16 @@ import { SearchDialog } from "./search-dialog";
 
 export function SiteHeader({ nav }: { nav: Navigation }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:backdrop-blur-none">
-      <div className="mx-auto grid h-14 w-full max-w-[1328px] grid-cols-[1fr_auto] items-center px-5 sm:px-6 lg:h-16 lg:grid-cols-[280px_minmax(0,768px)_280px] lg:px-0">
-        <div className="flex items-center gap-1.5">
+    <header className="sticky top-0 z-40 border-b border-border bg-bg/90 backdrop-blur lg:pointer-events-none lg:fixed lg:inset-x-0 lg:border-0 lg:bg-transparent lg:backdrop-blur-none">
+      <div className="mx-auto grid h-12 w-full max-w-[1424px] grid-cols-[1fr_auto] items-center px-5 sm:px-8 lg:h-16 lg:grid-cols-[240px_minmax(0,1fr)_220px] lg:px-12 xl:grid-cols-[280px_minmax(0,768px)_280px]">
+        <div className="flex h-full items-center gap-1.5 lg:pointer-events-auto lg:bg-bg lg:pr-6">
           <MobileNav nav={nav} />
           <Logo />
         </div>
 
         <div className="hidden lg:block" />
 
-        <div className="hidden justify-start pl-7 lg:flex">
+        <div className="hidden h-full items-center justify-start lg:pointer-events-auto lg:flex lg:bg-bg lg:pl-7 xl:pl-8">
           <SearchDialog />
         </div>
 
@@ -24,7 +24,7 @@ export function SiteHeader({ nav }: { nav: Navigation }) {
           <Link
             href="/search"
             aria-label="搜索"
-            className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-subtle hover:text-fg"
+            className="grid size-8 place-items-center rounded-[8px] text-fg transition-colors hover:bg-control-1"
           >
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4">
               <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.5" />

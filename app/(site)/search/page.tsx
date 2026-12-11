@@ -22,10 +22,10 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <PageContainer>
       <header className="mb-8">
-        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
+        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
           搜索
         </h1>
-        <p className="mt-4 text-[18px] leading-7 text-muted">
+        <p className="mt-2.5 text-[18px] leading-[1.55] text-muted">
           在标题、摘要和正文中查找关键词。
         </p>
         <form action="/search" method="get" className="mt-6 flex max-w-xl gap-2">
@@ -34,11 +34,11 @@ export default async function SearchPage({ searchParams }: Props) {
             defaultValue={query}
             placeholder="输入关键词…"
             aria-label="搜索关键词"
-            className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-bg px-3 text-[14px] text-fg outline-none transition-colors placeholder:text-muted focus:border-accent"
+            className="h-10 min-w-0 flex-1 rounded-[10px] border border-border bg-bg px-3 text-[14px] text-fg outline-none transition-colors placeholder:text-muted focus:border-accent"
           />
           <button
             type="submit"
-            className="rounded-lg border border-border px-4 text-[14px] text-fg transition-colors hover:bg-subtle"
+            className="cursor-pointer rounded-[10px] border border-border bg-bg px-4 text-[14px] text-fg transition-colors hover:border-control-3 hover:bg-surface-2"
           >
             搜索
           </button>

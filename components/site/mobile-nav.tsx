@@ -19,7 +19,7 @@ export function MobileNav({ nav }: { nav: Navigation }) {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
         aria-label="打开导航"
-        className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-subtle hover:text-fg lg:hidden"
+        className="grid size-8 place-items-center rounded-[8px] text-fg transition-colors hover:bg-control-1 lg:hidden"
       >
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-[18px]">
           <path
@@ -34,12 +34,12 @@ export function MobileNav({ nav }: { nav: Navigation }) {
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px]" />
         <Dialog.Popup className="fixed inset-y-0 left-0 z-50 flex w-[86%] max-w-sm flex-col border-r border-border bg-bg shadow-2xl">
-          <div className="flex h-14 items-center justify-between border-b border-border px-4">
+          <div className="flex h-12 items-center justify-between border-b border-border px-4">
             <Dialog.Title className="sr-only">站点导航</Dialog.Title>
             <Logo />
             <Dialog.Close
               aria-label="关闭导航"
-              className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-subtle hover:text-fg"
+              className="grid size-8 place-items-center rounded-[8px] text-muted transition-colors hover:bg-control-1 hover:text-fg"
             >
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-4">
                 <path

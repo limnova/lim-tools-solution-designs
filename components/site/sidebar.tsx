@@ -5,16 +5,18 @@ import { NavTree } from "./nav-tree";
 
 export function Sidebar({ nav }: { nav: Navigation }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[280px] shrink-0 overflow-y-auto pb-8 pr-6 lg:block scroll-thin">
+    <aside className="sticky top-16 -ml-2 hidden h-[calc(100dvh-4rem)] w-[calc(100%+0.5rem)] shrink-0 overflow-y-auto pb-8 pl-2 pr-6 lg:block scroll-thin">
       <NavTree nav={nav} />
 
-      <div className="mt-10 flex items-center gap-2 px-2">
+      <div className="my-5 w-8 border-t border-border" aria-hidden="true" />
+
+      <div className="-ml-1.5 flex items-center gap-1">
         <ThemeToggle />
         <Link
           href="/admin"
           aria-label="写作后台"
           title="写作后台"
-          className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-subtle hover:text-fg"
+          className="grid size-7 place-items-center rounded-[8px] text-muted transition-colors hover:bg-control-1 hover:text-fg"
         >
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-4">
             <path

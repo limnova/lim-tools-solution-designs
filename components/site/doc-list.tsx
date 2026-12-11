@@ -14,24 +14,24 @@ export function DocList({
 }) {
   if (docs.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-border px-4 py-12 text-center text-[14px] text-muted">
+      <p className="rounded-[12px] border border-dashed border-border px-4 py-12 text-center text-[14px] text-muted">
         {empty}
       </p>
     );
   }
 
   return (
-    <ul className="overflow-hidden rounded-xl border border-border bg-bg">
+    <ul className="overflow-hidden rounded-[12px] border border-border bg-bg">
       {docs.map((doc) => (
         <li key={`${doc.type}-${doc.slug}`} className="border-b border-border last:border-b-0">
           <Link
             href={hrefFor(doc)}
-            className="group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-subtle/60"
+            className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2"
           >
             <span className="min-w-0 flex-1">
-              <span className="flex items-baseline gap-2.5">
+              <span className="flex items-center gap-2">
                 {doc.tag && (
-                  <span className="shrink-0 text-[12px] text-muted">
+                  <span className="shrink-0 rounded-[4px] border border-control-2 bg-surface-2 px-1.5 py-[1px] text-[12px] leading-5 text-muted">
                     {doc.tag}
                   </span>
                 )}

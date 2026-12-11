@@ -30,11 +30,11 @@ export default async function TagDetailPage({ params }: Props) {
   return (
     <PageContainer>
       <header className="mb-8">
-        <p className="text-[14px] text-muted">标签</p>
-        <h1 className="mt-2 text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
+        <p className="text-[13px] text-muted">标签</p>
+        <h1 className="mt-1.5 text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
           {page.tag.name}
         </h1>
-        <p className="mt-3 text-[18px] leading-7 text-muted">
+        <p className="mt-2.5 text-[18px] leading-[1.55] text-muted">
           共 {page.documents.length} 篇内容。
         </p>
       </header>

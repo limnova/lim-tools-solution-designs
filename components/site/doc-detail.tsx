@@ -46,77 +46,101 @@ export async function DocDetail({
   return (
     <DocLayout headings={headings}>
       <header className="mb-8">
-        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
+        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
           {doc.title}
         </h1>
 
         {doc.summary && (
-          <p className="mt-4 max-w-[680px] text-[18px] leading-7 text-muted">
+          <p className="mt-2.5 max-w-[680px] text-[18px] leading-[1.55] text-muted">
             {doc.summary}
           </p>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] leading-6 text-muted">
+        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] leading-5 text-muted">
           <Link
             href={typeHref[doc.type]}
-            className="transition-colors hover:text-fg"
+            className="text-fg transition-colors hover:underline underline-offset-[3px] decoration-1 decoration-muted-strong"
           >
             {typeLabel[doc.type]}
           </Link>
 
           {doc.tags.map((tag) => (
-            <Link
-              key={tag.slug}
-              href={`/tags/${tag.slug}`}
-              className="transition-colors hover:text-fg"
-            >
-              #{tag.name}
-            </Link>
+            <span key={tag.slug} className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="text-control-3">
+                /
+              </span>
+              <Link
+                href={`/tags/${tag.slug}`}
+                className="transition-colors hover:text-fg hover:underline underline-offset-[3px] decoration-1 decoration-muted-strong"
+              >
+                #{tag.name}
+              </Link>
+            </span>
           ))}
 
           {solutionFacts.map((fact, index) => (
-            <span key={`${fact}-${index}`}>{fact}</span>
+            <span key={`${fact}-${index}`} className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="text-control-3">
+                ·
+              </span>
+              <span>{fact}</span>
+            </span>
           ))}
 
-          <time dateTime={doc.publishedAt ?? doc.updatedAt}>
-            {formatDate(doc.publishedAt ?? doc.updatedAt)}
-          </time>
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="text-control-3">
+              ·
+            </span>
+            <time
+              dateTime={doc.publishedAt ?? doc.updatedAt}
+              className="tabular-nums"
+            >
+              {formatDate(doc.publishedAt ?? doc.updatedAt)}
+            </time>
+          </span>
 
-          <span>约 {minutes} 分钟</span>
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="text-control-3">
+              ·
+            </span>
+            <span>约 {minutes} 分钟</span>
+          </span>
         </div>
       </header>
 
       <Markdown content={doc.content} />
 
-      <nav
-        aria-label="上一篇与下一篇"
-        className="mt-16 grid gap-3 border-t border-border pt-6 sm:grid-cols-2"
-      >
-        {prev ? (
-          <Link
-            href={hrefFor(prev)}
-            className="rounded-lg border border-border p-4 transition-colors hover:bg-subtle/60"
-          >
-            <span className="text-[12px] text-muted">上一篇</span>
-            <span className="mt-1 block text-[14px] font-medium text-fg">
-              {prev.title}
-            </span>
-          </Link>
-        ) : (
-          <span aria-hidden="true" />
-        )}
-        {next && (
-          <Link
-            href={hrefFor(next)}
-            className="rounded-lg border border-border p-4 text-right transition-colors hover:bg-subtle/60"
-          >
-            <span className="text-[12px] text-muted">下一篇</span>
-            <span className="mt-1 block text-[14px] font-medium text-fg">
-              {next.title}
-            </span>
-          </Link>
-        )}
-      </nav>
+      {(prev || next) && (
+        <nav
+          aria-label="上一篇与下一篇"
+          className="mt-16 grid gap-3 border-t border-border pt-6 sm:grid-cols-2"
+        >
+          {prev ? (
+            <Link
+              href={hrefFor(prev)}
+              className="group rounded-[12px] border border-border bg-bg p-4 transition-colors hover:border-control-3 hover:bg-surface-2"
+            >
+              <span className="text-[12px] text-muted">← 上一篇</span>
+              <span className="mt-1 block text-[14px] font-medium text-fg">
+                {prev.title}
+              </span>
+            </Link>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          {next && (
+            <Link
+              href={hrefFor(next)}
+              className="group rounded-[12px] border border-border bg-bg p-4 text-right transition-colors hover:border-control-3 hover:bg-surface-2"
+            >
+              <span className="text-[12px] text-muted">下一篇 →</span>
+              <span className="mt-1 block text-[14px] font-medium text-fg">
+                {next.title}
+              </span>
+            </Link>
+          )}
+        </nav>
+      )}
     </DocLayout>
   );
 }

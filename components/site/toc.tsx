@@ -17,20 +17,37 @@ function useActiveHeading(headings: TocHeading[]) {
 
     if (elements.length === 0) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort(
-            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top,
-          );
-        if (visible[0]) setActiveId(visible[0].target.id);
-      },
-      { rootMargin: "-24px 0px -70% 0px", threshold: [0, 1] },
-    );
+    let rafId = 0;
 
-    for (const element of elements) observer.observe(element);
-    return () => observer.disconnect();
+    function update() {
+      rafId = 0;
+      const threshold = 112;
+      let current = elements[0]?.id ?? "";
+
+      for (const element of elements) {
+        if (element.getBoundingClientRect().top <= threshold) {
+          current = element.id;
+        } else {
+          break;
+        }
+      }
+
+      setActiveId(current);
+    }
+
+    function onScroll() {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(update);
+    }
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [headings]);
 
   return activeId;
@@ -50,11 +67,11 @@ function TocLinks({
           <a
             href={`#${heading.id}`}
             className={[
-              "block rounded-md py-[3px] text-[14px] leading-6 transition-colors",
-              heading.level === 3 ? "pl-6" : "pl-2",
+              "block rounded-[6px] py-[3px] text-[14px] leading-[22px] transition-colors",
+              heading.level === 3 ? "pl-3" : "pl-0",
               activeId === heading.id
                 ? "font-medium text-fg"
-                : "text-muted hover:text-fg",
+                : "text-muted hover:text-fg hover:underline underline-offset-[2px] decoration-1 decoration-muted-strong",
             ].join(" ")}
           >
             {heading.text}
@@ -71,14 +88,17 @@ export function Toc({ headings }: { headings: TocHeading[] }) {
   if (headings.length === 0) return null;
 
   return (
-    <nav aria-label="本页目录" className="sticky top-6">
+    <nav
+      aria-label="本页目录"
+      className="sticky top-16 max-h-[calc(100dvh-5rem)] overflow-y-auto pb-8 scroll-thin"
+    >
       <a
         href="#top"
-        className="block rounded-md px-2 py-[3px] text-[14px] leading-6 text-muted transition-colors hover:text-fg"
+        className="block py-[3px] text-[14px] leading-[22px] text-muted transition-colors hover:text-fg hover:underline underline-offset-[2px] decoration-1 decoration-muted-strong"
       >
         回到顶部
       </a>
-      <div className="mt-1">
+      <div className="mt-0.5">
         <TocLinks headings={headings} activeId={activeId} />
       </div>
     </nav>
@@ -89,8 +109,10 @@ export function MobileToc({ headings }: { headings: TocHeading[] }) {
   if (headings.length === 0) return null;
 
   return (
-    <details className="mb-8 rounded-lg border border-border bg-panel px-4 py-3 lg:hidden">
-      <summary className="cursor-pointer text-[14px] text-fg">本页目录</summary>
+    <details className="mb-8 rounded-[12px] border border-border bg-surface-2 px-4 py-3 lg:hidden">
+      <summary className="cursor-pointer text-[14px] font-medium text-fg">
+        本页目录
+      </summary>
       <div className="mt-2">
         <TocLinks headings={headings} activeId="" />
       </div>

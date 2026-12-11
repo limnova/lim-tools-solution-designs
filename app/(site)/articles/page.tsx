@@ -16,10 +16,10 @@ export default async function ArticlesPage() {
   return (
     <PageContainer>
       <header className="mb-8">
-        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
+        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
           文章
         </h1>
-        <p className="mt-4 max-w-[640px] text-[18px] leading-7 text-muted">
+        <p className="mt-2.5 max-w-[640px] text-[18px] leading-[1.55] text-muted">
           比方案更轻一些。可以是某个问题的排查过程，也可以是一本书、一个工具留下的笔记。
         </p>
       </header>

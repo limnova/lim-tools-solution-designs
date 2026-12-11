@@ -26,7 +26,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label="切换深色或浅色模式"
-      className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-subtle hover:text-fg"
+      className="grid size-7 cursor-pointer place-items-center rounded-[8px] text-muted transition-colors hover:bg-control-1 hover:text-fg"
     >
       <svg
         viewBox="0 0 24 24"

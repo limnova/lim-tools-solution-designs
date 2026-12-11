@@ -16,10 +16,10 @@ export default async function TagsPage() {
   return (
     <PageContainer>
       <header className="mb-8">
-        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.01em] text-fg">
+        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
           标签
         </h1>
-        <p className="mt-4 max-w-[640px] text-[18px] leading-7 text-muted">
+        <p className="mt-2.5 max-w-[640px] text-[18px] leading-[1.55] text-muted">
           按主题聚合内容。标签页只统计已发布的文档。
         </p>
       </header>
@@ -29,10 +29,10 @@ export default async function TagsPage() {
           <Link
             key={tag.slug}
             href={`/tags/${tag.slug}`}
-            className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-[13px] text-muted transition-colors hover:bg-subtle hover:text-fg"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-bg px-3 py-1 text-[13px] text-fg transition-colors hover:border-control-3 hover:bg-surface-2"
           >
             {tag.name}
-            <span className="text-[12px] tabular-nums">
+            <span className="text-[12px] tabular-nums text-muted">
               {tag.count}
             </span>
           </Link>

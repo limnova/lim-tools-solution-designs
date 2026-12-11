@@ -9,11 +9,16 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const groupLabel =
-  "px-2 py-[3px] text-[14px] leading-6 text-muted";
+const groupLabel = "py-[3px] text-[14px] leading-[22px] font-normal text-muted";
 
 const itemBase =
-  "block rounded-md px-2 py-[3px] text-[14px] leading-6 transition-colors hover:bg-subtle";
+  "block -ml-2 rounded-[6px] px-2 py-[3px] text-[14px] leading-[22px] transition-colors";
+
+const activeItem =
+  "bg-surface-2 text-fg outline outline-1 -outline-offset-1 outline-control-2";
+
+const inactiveItem =
+  "text-fg hover:underline underline-offset-[2px] decoration-1 decoration-fg";
 
 function DocLink({
   doc,
@@ -29,10 +34,7 @@ function DocLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={[
-        itemBase,
-        active ? "bg-subtle text-fg" : "text-fg",
-      ].join(" ")}
+      className={[itemBase, active ? activeItem : inactiveItem].join(" ")}
     >
       <span className="block truncate">{doc.title}</span>
     </Link>
@@ -48,14 +50,14 @@ function SectionLink({
   label: string;
   pathname: string;
 }) {
-  const active = isActive(pathname, href);
+  const active = pathname === href;
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={[
-        "block rounded-md px-2 py-[3px] text-[14px] leading-6 transition-colors hover:text-fg",
-        active ? "text-fg" : "text-muted",
+        "block py-[3px] text-[14px] leading-[22px] font-normal transition-colors hover:underline underline-offset-[2px] decoration-1",
+        active ? "text-fg decoration-fg" : "text-muted hover:text-fg decoration-muted-strong",
       ].join(" ")}
     >
       {label}
@@ -67,42 +69,35 @@ export function NavTree({ nav }: { nav: Navigation }) {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-col pt-2" aria-label="站点导航">
+    <nav className="flex flex-col" aria-label="站点导航">
       <p className={groupLabel}>概览</p>
       <Link
         href="/"
         aria-current={pathname === "/" ? "page" : undefined}
-        className={[
-          itemBase,
-          pathname === "/" ? "bg-subtle text-fg" : "text-fg",
-        ].join(" ")}
+        className={[itemBase, pathname === "/" ? activeItem : inactiveItem].join(" ")}
       >
         首页
       </Link>
 
-      <div className="mt-5">
-        <SectionLink
-          href="/solutions"
-          label="技术方案"
-          pathname={pathname}
-        />
-        <div className="mt-1 flex flex-col">
+      <div className="mt-4">
+        <SectionLink href="/solutions" label="技术方案" pathname={pathname} />
+        <div className="mt-0.5 flex flex-col">
           {nav.solutions.map((doc) => (
             <DocLink key={doc.slug} doc={doc} pathname={pathname} />
           ))}
         </div>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4">
         <SectionLink href="/articles" label="文章" pathname={pathname} />
-        <div className="mt-1 flex flex-col">
+        <div className="mt-0.5 flex flex-col">
           {nav.articles.map((doc) => (
             <DocLink key={doc.slug} doc={doc} pathname={pathname} />
           ))}
         </div>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4">
         <p className={groupLabel}>索引</p>
         <Link
           href="/tags"
@@ -110,7 +105,7 @@ export function NavTree({ nav }: { nav: Navigation }) {
           className={[
             itemBase,
             "flex items-center justify-between",
-            isActive(pathname, "/tags") ? "bg-subtle text-fg" : "text-fg",
+            isActive(pathname, "/tags") ? activeItem : inactiveItem,
           ].join(" ")}
         >
           <span>标签</span>
