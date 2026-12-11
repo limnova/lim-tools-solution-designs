@@ -46,12 +46,12 @@ export async function DocDetail({
   return (
     <DocLayout headings={headings}>
       <header className="mb-8">
-        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
+        <h1 className="text-[30px] font-semibold leading-[1.32] tracking-[-0.02em] text-balance text-heading">
           {doc.title}
         </h1>
 
         {doc.summary && (
-          <p className="mt-2.5 max-w-[680px] text-[18px] leading-[1.55] text-muted">
+          <p className="mt-3 max-w-[640px] text-[15.5px] leading-[1.7] text-muted">
             {doc.summary}
           </p>
         )}
@@ -121,7 +121,7 @@ export async function DocDetail({
               className="group rounded-[12px] border border-border bg-bg p-4 transition-colors hover:border-control-3 hover:bg-surface-2"
             >
               <span className="text-[12px] text-muted">← 上一篇</span>
-              <span className="mt-1 block text-[14px] font-medium text-fg">
+              <span className="mt-1 block text-[14px] font-medium text-heading">
                 {prev.title}
               </span>
             </Link>
@@ -134,7 +134,7 @@ export async function DocDetail({
               className="group rounded-[12px] border border-border bg-bg p-4 text-right transition-colors hover:border-control-3 hover:bg-surface-2"
             >
               <span className="text-[12px] text-muted">下一篇 →</span>
-              <span className="mt-1 block text-[14px] font-medium text-fg">
+              <span className="mt-1 block text-[14px] font-medium text-heading">
                 {next.title}
               </span>
             </Link>

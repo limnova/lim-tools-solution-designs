@@ -13,7 +13,7 @@ export function DocLayout({
       id="top"
       className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] xl:grid-cols-[minmax(0,768px)_280px]"
     >
-      <article className="min-w-0 max-w-[768px] pb-20 pt-6 lg:pt-0">
+      <article className="min-w-0 max-w-[688px] pb-20 pt-6 lg:pt-0">
         <MobileToc headings={headings} />
         {children}
       </article>
@@ -26,6 +26,6 @@ export function DocLayout({
 
 export function PageContainer({ children }: { children: ReactNode }) {
   return (
-    <div className="w-full max-w-[768px] pb-20 pt-6 lg:pt-0">{children}</div>
+    <div className="w-full max-w-[688px] pb-20 pt-6 lg:pt-0">{children}</div>
   );
 }

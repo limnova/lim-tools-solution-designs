@@ -16,10 +16,10 @@ export default async function SolutionsPage() {
   return (
     <PageContainer>
       <header className="mb-8">
-        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
+        <h1 className="text-[30px] font-semibold leading-[1.32] tracking-[-0.02em] text-balance text-heading">
           技术方案
         </h1>
-        <p className="mt-2.5 max-w-[640px] text-[18px] leading-[1.55] text-muted">
+        <p className="mt-3 max-w-[640px] text-[15.5px] leading-[1.7] text-muted">
           每个方案记录背景、目标、设计、取舍和上线计划。重点不是结论，而是为什么这样选。
         </p>
       </header>

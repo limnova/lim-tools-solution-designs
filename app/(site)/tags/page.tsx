@@ -16,10 +16,10 @@ export default async function TagsPage() {
   return (
     <PageContainer>
       <header className="mb-8">
-        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
+        <h1 className="text-[30px] font-semibold leading-[1.32] tracking-[-0.02em] text-balance text-heading">
           标签
         </h1>
-        <p className="mt-2.5 max-w-[640px] text-[18px] leading-[1.55] text-muted">
+        <p className="mt-3 max-w-[640px] text-[15.5px] leading-[1.7] text-muted">
           按主题聚合内容。标签页只统计已发布的文档。
         </p>
       </header>

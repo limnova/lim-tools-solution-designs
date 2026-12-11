@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Navigation } from "@/lib/navigation";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { SearchDialog } from "./search-dialog";
@@ -31,7 +30,6 @@ export function SiteHeader({ nav }: { nav: Navigation }) {
               <path d="m13.5 13.5 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </Link>
-          <ThemeToggle />
         </div>
       </div>
     </header>

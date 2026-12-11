@@ -67,11 +67,11 @@ function TocLinks({
           <a
             href={`#${heading.id}`}
             className={[
-              "block rounded-[6px] py-[3px] text-[14px] leading-[22px] transition-colors",
+              "block rounded-[6px] py-[3px] text-[13.5px] leading-[22px] transition-colors",
               heading.level === 3 ? "pl-3" : "pl-0",
               activeId === heading.id
-                ? "font-medium text-fg"
-                : "text-muted hover:text-fg hover:underline underline-offset-[2px] decoration-1 decoration-muted-strong",
+                ? "font-medium text-heading"
+                : "text-muted hover:text-heading hover:underline underline-offset-[2px] decoration-1 decoration-muted-strong",
             ].join(" ")}
           >
             {heading.text}
@@ -94,7 +94,7 @@ export function Toc({ headings }: { headings: TocHeading[] }) {
     >
       <a
         href="#top"
-        className="block py-[3px] text-[14px] leading-[22px] text-muted transition-colors hover:text-fg hover:underline underline-offset-[2px] decoration-1 decoration-muted-strong"
+        className="block py-[3px] text-[13.5px] leading-[22px] text-muted transition-colors hover:text-heading hover:underline underline-offset-[2px] decoration-1 decoration-muted-strong"
       >
         回到顶部
       </a>

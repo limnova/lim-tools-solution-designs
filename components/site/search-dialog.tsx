@@ -118,7 +118,7 @@ export function SearchDialog() {
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger className="inline-flex h-7 -ml-2 cursor-pointer items-center gap-1 rounded-[8px] px-2 text-[14px] leading-[22px] text-fg transition-colors hover:bg-control-1">
+      <Dialog.Trigger className="inline-flex h-7 -ml-2 cursor-pointer items-center gap-1 rounded-[8px] px-2 text-[13.5px] leading-[22px] text-heading transition-colors hover:bg-control-1">
         <span>搜索</span>
         <span className="text-muted">(Ctrl+K)</span>
       </Dialog.Trigger>

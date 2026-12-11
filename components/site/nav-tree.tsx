@@ -9,16 +9,16 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const groupLabel = "py-[3px] text-[14px] leading-[22px] font-normal text-muted";
+const groupLabel = "py-[3px] text-[13.5px] leading-[22px] font-normal text-muted";
 
 const itemBase =
-  "block -ml-2 rounded-[6px] px-2 py-[3px] text-[14px] leading-[22px] transition-colors";
+  "block -ml-2 rounded-[6px] px-2 py-[3px] text-[13.5px] leading-[22px] transition-colors";
 
 const activeItem =
-  "bg-surface-2 text-fg outline outline-1 -outline-offset-1 outline-control-2";
+  "bg-surface-2 font-medium text-heading outline outline-1 -outline-offset-1 outline-control-2";
 
 const inactiveItem =
-  "text-fg hover:underline underline-offset-[2px] decoration-1 decoration-fg";
+  "text-fg hover:text-heading hover:underline underline-offset-[2px] decoration-1 decoration-heading";
 
 function DocLink({
   doc,
@@ -56,8 +56,8 @@ function SectionLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={[
-        "block py-[3px] text-[14px] leading-[22px] font-normal transition-colors hover:underline underline-offset-[2px] decoration-1",
-        active ? "text-fg decoration-fg" : "text-muted hover:text-fg decoration-muted-strong",
+        "block py-[3px] text-[13.5px] leading-[22px] font-normal transition-colors hover:underline underline-offset-[2px] decoration-1",
+        active ? "font-medium text-heading decoration-heading" : "text-muted hover:text-heading decoration-muted-strong",
       ].join(" ")}
     >
       {label}

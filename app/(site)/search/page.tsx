@@ -22,10 +22,10 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <PageContainer>
       <header className="mb-8">
-        <h1 className="text-[34px] font-bold leading-[1.27] tracking-[-0.02em] text-balance text-fg">
+        <h1 className="text-[30px] font-semibold leading-[1.32] tracking-[-0.02em] text-balance text-heading">
           搜索
         </h1>
-        <p className="mt-2.5 text-[18px] leading-[1.55] text-muted">
+        <p className="mt-3 text-[15.5px] leading-[1.7] text-muted">
           在标题、摘要和正文中查找关键词。
         </p>
         <form action="/search" method="get" className="mt-6 flex max-w-xl gap-2">

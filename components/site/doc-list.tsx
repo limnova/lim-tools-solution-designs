@@ -35,7 +35,7 @@ export function DocList({
                     {doc.tag}
                   </span>
                 )}
-                <span className="truncate text-[15px] font-medium text-fg">
+                <span className="truncate text-[15px] font-medium text-heading">
                   {doc.title}
                 </span>
               </span>

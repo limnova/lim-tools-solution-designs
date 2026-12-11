@@ -4,10 +4,10 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link
       href="/"
-      className="group inline-flex items-center gap-2 rounded-[6px] text-fg no-underline"
+      className="group inline-flex items-center gap-2 rounded-[6px] text-heading no-underline"
       aria-label="蓝本首页"
     >
-      <span className="grid size-6 place-items-center rounded-[6px] bg-fg text-bg transition-opacity group-hover:opacity-85">
+      <span className="grid size-6 place-items-center rounded-[6px] bg-heading text-bg transition-opacity group-hover:opacity-85">
         <svg
           viewBox="0 0 24 24"
           fill="none"
