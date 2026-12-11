@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -16,18 +16,20 @@ import type { DocumentFormState } from "@/lib/action-state";
 import { DOCS_CACHE_TAG } from "@/lib/docs";
 import { slugifyTitle } from "@/lib/slug";
 
+const slugRule = z
+  .string()
+  .trim()
+  .min(1, "slug 不能为空。")
+  .max(160, "slug 太长。")
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    "slug 只能包含小写字母、数字和连字符。",
+  );
+
 const documentSchema = z.object({
   type: z.enum(["solution", "article"]),
   title: z.string().trim().min(1, "标题不能为空。").max(200, "标题太长。"),
-  slug: z
-    .string()
-    .trim()
-    .min(1, "slug 不能为空。")
-    .max(160, "slug 太长。")
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "slug 只能包含小写字母、数字和连字符。",
-    ),
+  slug: slugRule,
   summary: z.string().trim().max(300, "摘要不能超过 300 字。"),
   content: z.string().trim().min(1, "正文不能为空。"),
   status: z.enum(["draft", "published"]),
@@ -35,6 +37,14 @@ const documentSchema = z.object({
   project: z.string().trim().max(80),
   version: z.string().trim().max(40),
   phase: z.string().trim().max(40),
+});
+
+const tagSchema = z.object({
+  name: z.string().trim().min(1, "标签名称不能为空。").max(40, "标签名称不能超过 40 字。"),
+  slug: z
+    .string()
+    .trim()
+    .max(80, "标签 slug 太长。"),
 });
 
 function firstIssue(
@@ -127,6 +137,7 @@ async function requireAdmin() {
 function revalidateDocuments() {
   updateTag(DOCS_CACHE_TAG);
   revalidatePath("/", "layout");
+  revalidatePath("/admin", "layout");
 }
 
 export async function createDocumentAction(
@@ -249,4 +260,202 @@ export async function deleteDocumentAction(formData: FormData): Promise<void> {
   }
 
   redirect("/admin");
+}
+
+export async function toggleDocumentStatusAction(
+  id: number,
+  nextStatus: "draft" | "published",
+): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return { ok: false, error: "文档参数不正确。" };
+  }
+
+  const [existing] = await db
+    .select({ id: documents.id, publishedAt: documents.publishedAt })
+    .from(documents)
+    .where(eq(documents.id, id))
+    .limit(1);
+
+  if (!existing) return { ok: false, error: "文档不存在。" };
+
+  await db
+    .update(documents)
+    .set({
+      status: nextStatus,
+      publishedAt:
+        nextStatus === "published" ? (existing.publishedAt ?? new Date()) : null,
+      updatedAt: new Date(),
+    })
+    .where(eq(documents.id, id));
+
+  revalidateDocuments();
+  revalidatePath(`/admin/documents/${id}`);
+  return { ok: true };
+}
+
+export async function deleteDocumentInlineAction(
+  id: number,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return { ok: false, error: "文档参数不正确。" };
+  }
+
+  await db.delete(documents).where(eq(documents.id, id));
+  revalidateDocuments();
+  return { ok: true };
+}
+
+export async function batchUpdateDocumentsStatusAction(
+  rawIds: number[],
+  nextStatus: "draft" | "published",
+): Promise<{ ok: boolean; count: number; error?: string }> {
+  await requireAdmin();
+
+  const ids = rawIds.filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (ids.length === 0) {
+    return { ok: false, count: 0, error: "请先选择要操作的文档。" };
+  }
+
+  const now = new Date();
+  if (nextStatus === "draft") {
+    await db
+      .update(documents)
+      .set({ status: "draft", publishedAt: null, updatedAt: now })
+      .where(inArray(documents.id, ids));
+  } else {
+    const existingRows = await db
+      .select({ id: documents.id, publishedAt: documents.publishedAt })
+      .from(documents)
+      .where(inArray(documents.id, ids));
+
+    const needPublishedAt = existingRows
+      .filter((row) => row.publishedAt === null)
+      .map((row) => row.id);
+    const keepPublishedAt = existingRows
+      .filter((row) => row.publishedAt !== null)
+      .map((row) => row.id);
+
+    if (needPublishedAt.length > 0) {
+      await db
+        .update(documents)
+        .set({ status: "published", publishedAt: now, updatedAt: now })
+        .where(inArray(documents.id, needPublishedAt));
+    }
+    if (keepPublishedAt.length > 0) {
+      await db
+        .update(documents)
+        .set({ status: "published", updatedAt: now })
+        .where(inArray(documents.id, keepPublishedAt));
+    }
+  }
+
+  revalidateDocuments();
+  return { ok: true, count: ids.length };
+}
+
+export async function batchDeleteDocumentsAction(
+  rawIds: number[],
+): Promise<{ ok: boolean; count: number; error?: string }> {
+  await requireAdmin();
+
+  const ids = rawIds.filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (ids.length === 0) {
+    return { ok: false, count: 0, error: "请先选择要删除的文档。" };
+  }
+
+  await db.delete(documents).where(inArray(documents.id, ids));
+  revalidateDocuments();
+  return { ok: true, count: ids.length };
+}
+
+export async function createTagAction(
+  rawName: string,
+  rawSlug: string,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+
+  const parsed = tagSchema.safeParse({
+    name: rawName,
+    slug: rawSlug,
+  });
+
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error.issues) };
+
+  const name = parsed.data.name;
+  const resolvedSlug = parsed.data.slug || slugifyTitle(name);
+  const slugCheck = slugRule.safeParse(resolvedSlug);
+  if (!slugCheck.success) return { ok: false, error: firstIssue(slugCheck.error.issues) };
+
+  const existing = await db
+    .select({ id: tags.id })
+    .from(tags)
+    .where(eq(tags.slug, slugCheck.data))
+    .limit(1);
+
+  if (existing.length > 0) {
+    return { ok: false, error: `标签 slug「${slugCheck.data}」已存在。` };
+  }
+
+  await db.insert(tags).values({ name, slug: slugCheck.data });
+  revalidateDocuments();
+  return { ok: true };
+}
+
+export async function updateTagAction(
+  id: number,
+  rawName: string,
+  rawSlug: string,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return { ok: false, error: "标签参数不正确。" };
+  }
+
+  const parsed = tagSchema.safeParse({ name: rawName, slug: rawSlug });
+  if (!parsed.success) {
+    return { ok: false, error: firstIssue(parsed.error.issues) };
+  }
+
+  const resolvedSlug = parsed.data.slug || slugifyTitle(parsed.data.name);
+  const slugCheck = slugRule.safeParse(resolvedSlug);
+  if (!slugCheck.success) {
+    return { ok: false, error: firstIssue(slugCheck.error.issues) };
+  }
+
+  const duplicate = await db
+    .select({ id: tags.id })
+    .from(tags)
+    .where(and(eq(tags.slug, slugCheck.data), ne(tags.id, id)))
+    .limit(1);
+
+  if (duplicate.length > 0) {
+    return { ok: false, error: `标签 slug「${slugCheck.data}」已被使用。` };
+  }
+
+  await db
+    .update(tags)
+    .set({ name: parsed.data.name, slug: slugCheck.data })
+    .where(eq(tags.id, id));
+
+  revalidateDocuments();
+  return { ok: true };
+}
+
+export async function deleteTagAction(
+  id: number,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return { ok: false, error: "标签参数不正确。" };
+  }
+
+  await db.delete(tags).where(eq(tags.id, id));
+  revalidateDocuments();
+  return { ok: true };
 }

@@ -68,3 +68,36 @@ test("admin pages redirect anonymous visitors to login", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login\?callbackUrl=(%2F|\/)admin/);
 });
+
+test("admin console supports dashboard, document filtering, and tag management", async ({
+  page,
+}) => {
+  await login(page);
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "工作台" }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: /全部文档/ }).first().click();
+  await expect(page).toHaveURL(/\/admin\/documents$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "全部文档" }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: /标签管理/ }).first().click();
+  await expect(page).toHaveURL(/\/admin\/tags$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "标签管理" }),
+  ).toBeVisible();
+
+  const tagName = `临时标签${Date.now()}`;
+  await page.getByLabel("新标签名称").fill(tagName);
+  await page.getByRole("button", { name: "新建标签" }).click();
+  await expect(page.getByText("标签已创建。")).toBeVisible();
+  await expect(page.getByText(tagName)).toBeVisible();
+
+  const tagRow = page.locator("tr", { hasText: tagName });
+  page.once("dialog", (dialog) => dialog.accept());
+  await tagRow.getByRole("button", { name: "删除" }).click();
+  await expect(page.getByText(`已删除标签「${tagName}」。`)).toBeVisible();
+});

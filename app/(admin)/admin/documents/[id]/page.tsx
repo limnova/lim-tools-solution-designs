@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DocumentForm } from "@/components/admin/document-form";
-import { getDocumentForAdmin } from "@/lib/admin";
+import { getDocumentForAdmin, listTagsForAdmin } from "@/lib/admin";
 
 export const metadata: Metadata = {
   title: "编辑文档",
@@ -20,8 +20,17 @@ export default async function EditDocumentPage({ params }: Props) {
 
   if (!Number.isSafeInteger(numericId) || numericId <= 0) notFound();
 
-  const doc = await getDocumentForAdmin(numericId);
+  const [doc, tags] = await Promise.all([
+    getDocumentForAdmin(numericId),
+    listTagsForAdmin(),
+  ]);
   if (!doc) notFound();
 
-  return <DocumentForm mode="edit" initial={doc} />;
+  return (
+    <DocumentForm
+      mode="edit"
+      initial={doc}
+      availableTags={tags.map((tag) => tag.name)}
+    />
+  );
 }
