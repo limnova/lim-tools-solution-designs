@@ -18,6 +18,7 @@ import {
 
 export const documentType = pgEnum("document_type", ["solution", "article"]);
 export const documentStatus = pgEnum("document_status", ["draft", "published"]);
+export const documentSite = pgEnum("document_site", ["personal", "company"]);
 
 export type DocumentMeta = {
   /** Solution-only fields. */
@@ -33,6 +34,7 @@ export const documents = pgTable(
     id: bigint("id", { mode: "number" })
       .primaryKey()
       .generatedAlwaysAsIdentity(),
+    site: documentSite("site").notNull().default("personal"),
     type: documentType("type").notNull(),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
@@ -49,11 +51,11 @@ export const documents = pgTable(
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex("documents_slug_key").on(table.slug),
-    // List pages always filter by type and published status, then sort by date.
-    index("documents_type_status_published_idx").on(
-      table.type,
+    uniqueIndex("documents_site_slug_key").on(table.site, table.slug),
+    index("documents_site_status_type_published_idx").on(
+      table.site,
       table.status,
+      table.type,
       table.publishedAt.desc(),
     ),
   ],

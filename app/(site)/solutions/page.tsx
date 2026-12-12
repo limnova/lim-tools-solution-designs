@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { DocList } from "@/components/site/doc-list";
 import { PageContainer } from "@/components/site/doc-layout";
-import { getDocumentsByType } from "@/lib/docs";
+import { getNavigation } from "@/lib/docs";
+import { requestSite } from "@/lib/request-site";
 
 export const metadata: Metadata = {
   title: "技术方案",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function SolutionsPage() {
-  const docs = await getDocumentsByType("solution");
+  const { solutions: docs } = await getNavigation(await requestSite());
 
   return (
     <PageContainer>

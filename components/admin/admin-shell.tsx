@@ -1,4 +1,5 @@
 "use client";
+import { SITE_IDS, siteNames, siteOrigins } from "@/lib/sites";
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -162,10 +163,19 @@ function Sidebar({
           </div>
         ))}
       </nav>
-      <Link className="bp-site" title="访问前台站点" href="/">
-        <ExternalLink size={16} />
-        {!compact && "访问前台站点"}
-      </Link>
+      {SITE_IDS.map((site) => (
+        <Link
+          key={site}
+          className="bp-site"
+          title={`访问${siteNames[site]}`}
+          href={siteOrigins[site]}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <ExternalLink size={16} />
+          {!compact && `访问${siteNames[site]}`}
+        </Link>
+      ))}
     </div>
   );
 }

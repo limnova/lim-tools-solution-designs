@@ -2,7 +2,7 @@
 
 技术方案与文章的知识库。版式参考 [Base UI](https://base-ui.com) 文档：顶部栏、左侧分组导航、中间阅读列、右侧页内大纲。
 
-> 公开阅读，作者登录后写作和发布。当前为单管理员模式。
+> 个人站和公司站均公开阅读，发布内容不限主题。管理员在同一后台独立选择站点和内容类型。具体规划见[双站方案与后台待办](docs/sites.md)。
 
 ## 功能
 
@@ -30,7 +30,7 @@
 要求 Node.js >= 20.9、pnpm 11，以及一个可用的 PostgreSQL。
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 cp .env.example .env.local
 # 填写 DATABASE_URL、DIRECT_URL、AUTH_SECRET、ADMIN_EMAIL、ADMIN_PASSWORD
 pnpm db:migrate
@@ -38,7 +38,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)。后台在 [http://localhost:3000/login](http://localhost:3000/login)，使用 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登录。
+本地打开[个人站](http://localhost:3000)或[公司站](http://company.localhost:3000)。在[后台登录](http://localhost:3000/login)使用 `ADMIN_EMAIL` / `ADMIN_PASSWORD`。默认地址适用于支持 `*.localhost` 的浏览器。使用其他端口时请同步调整两个站点地址。
 
 生成 `AUTH_SECRET`：
 
@@ -56,10 +56,12 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 | `pnpm lint` | ESLint |
 | `pnpm db:generate` | 根据 `db/schema.ts` 生成 SQL 迁移 |
 | `pnpm db:migrate` | 应用迁移 |
-| `pnpm db:seed` | 写入示例文档（可重复执行，按 slug 覆盖） |
+| `pnpm db:seed` | 写入示例文档（按站点和 slug 覆盖，仅用于示例库） |
 | `pnpm db:studio` | 打开 Drizzle Studio |
 | `pnpm test` | Vitest 单元测试 |
 | `pnpm test:e2e` | Playwright 端到端测试（自动启动 dev server） |
+
+端到端测试会创建、发布和删除文档。请在独立测试库执行迁移并导入示例，在运行命令的环境中设置数据库、管理员和两个站点的变量。默认使用本机 3000 端口。若要验证生产构建，先用相同的站点地址执行 `pnpm build`，再设置 `PLAYWRIGHT_PRODUCTION=1` 运行 `pnpm test:e2e`。
 
 ## 路由
 
@@ -74,7 +76,9 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 | `/tags/[slug]` | 按标签聚合 |
 | `/search` | 搜索结果 |
 | `/login` | 作者登录 |
-| `/admin` | 后台文档列表 |
+| `/admin` | 两站汇总工作台 |
+| `/admin/documents` | 文档列表，可用 `?site=personal` 或 `?site=company` 筛选 |
+| `/admin/tags` | 共享标签管理 |
 | `/admin/documents/new` | 新建文档 |
 | `/admin/documents/[id]` | 编辑文档 |
 | `/api/search` | 搜索接口 |
@@ -99,13 +103,13 @@ WHERE status = 'paid';
 - `tags`：标签名与 slug
 - `document_tags`：文档与标签的多对多关系
 
-列表查询按 `(type, status, published_at desc)` 建了复合索引；`slug` 全局唯一。中文搜索先用 `ILIKE`，数据量上来后再引入 trigram 或独立搜索服务。
+文档的 `site` 为 `personal` 或 `company`，`(site, slug)` 唯一。公开列表有 `(site, status, type, published_at desc)` 索引。中文搜索使用 `ILIKE`。
 
 ## 认证
 
 单管理员，账号来自环境变量，会话使用 JWT。后台和写入 Server Action 都会校验会话。
 
-部署前务必修改 `ADMIN_PASSWORD` 和 `AUTH_SECRET`。需要多人协作时，把 Credentials provider 换成 GitHub OAuth 并加作者表即可。
+部署前务必修改 `ADMIN_PASSWORD` 和 `AUTH_SECRET`。
 
 ## 部署
 
@@ -117,9 +121,10 @@ WHERE status = 'paid';
 - `DIRECT_URL`：迁移用的直连地址
 - `AUTH_SECRET`
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD`
-- `NEXT_PUBLIC_SITE_URL`：站点公开地址，用于 sitemap、robots 和 metadata
+- `NEXT_PUBLIC_SITE_URL`：个人站完整地址，例如 `https://lim.example.cn`
+- `NEXT_PUBLIC_COMPANY_SITE_URL`：公司站完整地址，例如 `https://gongs.example.cn`
 
-迁移不要放在请求路径里。建议在 CI 或发布步骤中执行 `pnpm db:migrate`。`pnpm build` 会读取数据库来预渲染公开页面，因此构建环境也需要能访问数据库。
+在同一个部署项目绑定两个域名，构建前配置上述地址。在 CI 或发布步骤执行 `pnpm db:migrate`。运行时按请求域名读取内容。域名变更后需要重新构建。
 
 ## 目录结构
 

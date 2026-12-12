@@ -1,11 +1,13 @@
 import type { DocumentMeta } from "@/db/schema";
 import type { DocType } from "@/lib/navigation";
+import type { Site } from "@/lib/sites";
 export type AdminDocumentSummary = AdminQuickDoc & {
   meta: DocumentMeta;
   updatedAt: string;
   tags: string[];
 };
 export type AdminDocument = {
+  site: Site;
   id: number;
   type: DocType;
   title: string;
@@ -21,6 +23,7 @@ export type AdminDocument = {
 };
 
 export type AdminTagItem = {
+  publishedSites: Site[];
   id: number;
   name: string;
   slug: string;
@@ -30,6 +33,7 @@ export type AdminTagItem = {
 };
 
 export type AdminQuickDoc = {
+  site: Site;
   id: number;
   title: string;
   slug: string;

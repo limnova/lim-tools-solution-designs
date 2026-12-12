@@ -2,6 +2,7 @@ import "server-only";
 import { and, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
+import type { Site } from "./sites";
 import {
   documentTags,
   documents,
@@ -82,7 +83,11 @@ async function tagsForDocuments(
   return map;
 }
 
-async function publishedRows(type?: DocType): Promise<PublishedRow[]> {
+function publishedOn(site: Site) {
+  return and(eq(documents.site, site), eq(documents.status, "published"));
+}
+
+async function publishedRows(site: Site): Promise<PublishedRow[]> {
   return db
     .select({
       id: documents.id,
@@ -94,15 +99,11 @@ async function publishedRows(type?: DocType): Promise<PublishedRow[]> {
       updatedAt: documents.updatedAt,
     })
     .from(documents)
-    .where(
-      type
-        ? and(eq(documents.status, "published"), eq(documents.type, type))
-        : eq(documents.status, "published"),
-    )
+    .where(publishedOn(site))
     .orderBy(desc(documents.publishedAt), desc(documents.createdAt));
 }
 
-async function tagCounts(): Promise<NavTag[]> {
+async function tagCounts(site: Site): Promise<NavTag[]> {
   const rows = await db
     .select({
       slug: tags.slug,
@@ -112,7 +113,7 @@ async function tagCounts(): Promise<NavTag[]> {
     .from(tags)
     .innerJoin(documentTags, eq(documentTags.tagId, tags.id))
     .innerJoin(documents, eq(documents.id, documentTags.documentId))
-    .where(eq(documents.status, "published"))
+    .where(publishedOn(site))
     .groupBy(tags.id, tags.slug, tags.name)
     .orderBy(desc(count(documents.id)), tags.name);
 
@@ -132,12 +133,12 @@ function navFromRows(
   );
 }
 
-export async function getNavigation(): Promise<Navigation> {
+export async function getNavigation(site: Site): Promise<Navigation> {
   "use cache";
   cacheLife("hours");
   cacheTag(DOCS_TAG);
 
-  const [rows, tagList] = await Promise.all([publishedRows(), tagCounts()]);
+  const [rows, tagList] = await Promise.all([publishedRows(site), tagCounts(site)]);
   const tagMap = await tagsForDocuments(rows.map((row) => row.id));
 
   return {
@@ -153,25 +154,14 @@ export async function getNavigation(): Promise<Navigation> {
   };
 }
 
-export async function getDocumentsByType(
-  type: DocType,
-): Promise<NavDocument[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(DOCS_TAG);
-
-  const rows = await publishedRows(type);
-  const tagMap = await tagsForDocuments(rows.map((row) => row.id));
-  return navFromRows(rows, tagMap);
-}
-
 export async function getDocument(
+  site: Site,
   type: DocType,
   slug: string,
 ): Promise<DocumentRecord | null> {
   "use cache";
   cacheLife("hours");
-  cacheTag(DOCS_TAG, `doc:${type}:${slug}`);
+  cacheTag(DOCS_TAG, `doc:${site}:${type}:${slug}`);
 
   const [row] = await db
     .select()
@@ -180,7 +170,7 @@ export async function getDocument(
       and(
         eq(documents.type, type),
         eq(documents.slug, slug),
-        eq(documents.status, "published"),
+        publishedOn(site),
       ),
     )
     .limit(1);
@@ -204,19 +194,14 @@ export async function getDocument(
 }
 
 export async function getAdjacentDocuments(
+  site: Site,
   type: DocType,
   slug: string,
 ): Promise<{ prev?: NavDocument; next?: NavDocument }> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(DOCS_TAG);
-
-  const rows = await publishedRows(type);
-  const index = rows.findIndex((row) => row.slug === slug);
+  const navigation = await getNavigation(site);
+  const nav = type === "solution" ? navigation.solutions : navigation.articles;
+  const index = nav.findIndex((row) => row.slug === slug);
   if (index === -1) return {};
-
-  const tagMap = await tagsForDocuments(rows.map((row) => row.id));
-  const nav = navFromRows(rows, tagMap);
 
   return {
     prev: index > 0 ? nav[index - 1] : undefined,
@@ -224,32 +209,17 @@ export async function getAdjacentDocuments(
   };
 }
 
-export async function getAllTags(): Promise<NavTag[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(DOCS_TAG);
-
-  return tagCounts();
-}
-
-export async function getTagPage(tagSlug: string): Promise<{
+export async function getTagPage(site: Site, tagSlug: string): Promise<{
   tag: DocumentTagRef;
   documents: NavDocument[];
 } | null> {
   "use cache";
   cacheLife("hours");
-  cacheTag(DOCS_TAG, `tag:${tagSlug}`);
-
-  const [tag] = await db
-    .select({ id: tags.id, name: tags.name, slug: tags.slug })
-    .from(tags)
-    .where(eq(tags.slug, tagSlug))
-    .limit(1);
-
-  if (!tag) return null;
+  cacheTag(DOCS_TAG, `tag:${site}:${tagSlug}`);
 
   const rows = await db
     .select({
+      tagName: tags.name,
       id: documents.id,
       type: documents.type,
       slug: documents.slug,
@@ -260,18 +230,15 @@ export async function getTagPage(tagSlug: string): Promise<{
     })
     .from(documents)
     .innerJoin(documentTags, eq(documentTags.documentId, documents.id))
-    .where(
-      and(
-        eq(documentTags.tagId, tag.id),
-        eq(documents.status, "published"),
-      ),
-    )
+    .innerJoin(tags, eq(tags.id, documentTags.tagId))
+    .where(and(eq(tags.slug, tagSlug), publishedOn(site)))
     .orderBy(desc(documents.publishedAt), desc(documents.createdAt));
 
+  if (!rows.length) return null;
   const tagMap = await tagsForDocuments(rows.map((row) => row.id));
 
   return {
-    tag: { name: tag.name, slug: tag.slug },
+    tag: { name: rows[0].tagName, slug: tagSlug },
     documents: navFromRows(rows, tagMap),
   };
 }
@@ -280,7 +247,7 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-export async function searchDocuments(query: string): Promise<NavDocument[]> {
+export async function searchDocuments(site: Site, query: string): Promise<NavDocument[]> {
   const pattern = `%${escapeLike(query)}%`;
 
   const rows = await db
@@ -296,7 +263,7 @@ export async function searchDocuments(query: string): Promise<NavDocument[]> {
     .from(documents)
     .where(
       and(
-        eq(documents.status, "published"),
+        publishedOn(site),
         or(
           ilike(documents.title, pattern),
           ilike(documents.summary, pattern),

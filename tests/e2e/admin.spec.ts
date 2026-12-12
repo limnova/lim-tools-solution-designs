@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { siteOrigins } from "../../lib/sites";
 
 const email = process.env.ADMIN_EMAIL ?? "admin@blueprint.local";
 const password = process.env.ADMIN_PASSWORD ?? "blueprint-admin";
@@ -103,6 +104,54 @@ test("admin can create, publish and delete a document", async ({ page }) => {
 
   await page.goto(`/articles/${slug}`);
   await expect(page.getByText("这个页面不存在")).toBeVisible();
+});
+
+test("an editor can reuse a slug across sites and move a publication safely", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/admin/documents");
+  await page.getByLabel("按站点筛选").selectOption("company");
+  await expect(page).toHaveURL(/site=company/);
+  await expect(page.locator("tbody")).not.toContainText("支付平台重构");
+  await page.getByRole("main").getByRole("link", { name: "新建文档" }).click();
+  const siteSelect = page.getByRole("combobox", { name: "发布站点" });
+  await expect(siteSelect).toHaveValue("company");
+
+  const slug = "reading-postgres-explain";
+  const title = "跨站验证 " + Date.now();
+  await page.fill('input[name="title"]', title);
+  await page.fill('input[name="slug"]', slug);
+  await page.selectOption('select[name="type"]', "article");
+  await page.selectOption('select[name="status"]', "published");
+  await page.getByLabel("正文（Markdown）").fill("## 站点测试");
+  const save = page.getByRole("button", { name: "保存", exact: true });
+  await save.click();
+  await page.waitForURL(/\/admin\/documents\/\d+$/);
+  const link = page.getByRole("link", { name: /查看前台/ });
+  const companyUrl = siteOrigins.company + "/articles/" + slug;
+  await expect(link).toHaveAttribute("href", companyUrl);
+
+  const reader = await page.context().newPage();
+  await reader.goto(companyUrl);
+  await expect(reader.locator("h1")).toHaveText(title);
+  await reader.goto("/articles/" + slug);
+  await expect(reader.locator("h1")).toHaveText("读懂 Postgres 执行计划");
+  await siteSelect.selectOption("personal");
+  await expect(page.getByText(/原链接将失效/)).toBeVisible();
+  await save.click();
+  await expect(page.getByText(/目标站点已使用路径/)).toBeVisible();
+  const newSlug = "moved-" + Date.now();
+  await page.locator('input[name="slug"]:visible').fill(newSlug);
+  await save.click();
+  await expect(link).toHaveAttribute("href", siteOrigins.personal + "/articles/" + newSlug);
+  await reader.goto(companyUrl);
+  await expect(reader.getByText("这个页面不存在")).toBeVisible();
+  await reader.goto("/articles/" + newSlug);
+  await expect(reader.locator("h1")).toHaveText(title);
+  await page.getByRole("button", { name: "删除文档" }).click();
+  await confirmDelete(page);
+  await page.waitForURL("**/admin");
 });
 
 test("admin pages redirect anonymous visitors to login", async ({ page }) => {

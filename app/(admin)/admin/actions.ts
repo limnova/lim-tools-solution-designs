@@ -26,9 +26,9 @@ async function submit(
       cause &&
       typeof cause === "object" &&
       "constraint" in cause &&
-      cause.constraint === "documents_slug_key"
+      cause.constraint === "documents_site_slug_key"
     )
-      return { error: `slug「${parsed.data.slug}」已被使用。` };
+      return { error: `目标站点已使用路径「${parsed.data.slug}」。` };
     return { error: "保存失败，文档和标签均未更改，请重试。" };
   });
   if ("error" in result) return { error: result.error };

@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { siteNames, type Site } from "@/lib/sites";
 
-export function Logo({ compact = false }: { compact?: boolean }) {
+export function Logo({ site }: { site: Site }) {
   return (
     <Link
       href="/"
       className="group inline-flex items-center gap-2 rounded-[6px] text-heading no-underline"
-      aria-label="蓝本文档"
+      aria-label={`蓝本 · ${siteNames[site]}`}
     >
       <span className="grid size-6 place-items-center rounded-[6px] bg-heading text-bg transition-opacity group-hover:opacity-85">
         <svg
@@ -33,11 +34,9 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         <span className="text-[15px] font-semibold tracking-[-0.01em]">
           蓝本
         </span>
-        {!compact && (
-          <span className="hidden text-[12px] font-normal text-muted sm:inline">
-            Blueprint
-          </span>
-        )}
+        <span className="border-l border-border pl-2 text-[12px] font-normal text-muted">
+          {siteNames[site]}
+        </span>
       </span>
     </Link>
   );

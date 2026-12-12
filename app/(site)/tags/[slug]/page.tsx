@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DocList } from "@/components/site/doc-list";
 import { PageContainer } from "@/components/site/doc-layout";
 import { getTagPage } from "@/lib/docs";
+import { requestSite } from "@/lib/request-site";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -13,10 +14,11 @@ export const instant = false;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const page = await getTagPage(slug);
+  const page = await getTagPage(await requestSite(), slug);
   if (!page) notFound();
   return {
     title: `标签：${page.tag.name}`,
+    alternates: { canonical: `/tags/${slug}` },
     description: `带有「${page.tag.name}」标签的技术方案和文章。`,
   };
 }
@@ -24,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TagDetailPage({ params }: Props) {
   await io();
   const { slug } = await params;
-  const page = await getTagPage(slug);
+  const page = await getTagPage(await requestSite(), slug);
   if (!page) notFound();
 
   return (

@@ -9,6 +9,7 @@ import {
   type Filters,
 } from "@/lib/admin/filters";
 import type { AdminShellData } from "@/lib/admin/types";
+import { SITE_IDS, siteNames } from "@/lib/sites";
 
 export function DocumentFilters({
   filters: f,
@@ -38,6 +39,7 @@ export function DocumentFilters({
     );
   }
   const applied = [
+    { key: "site", label: "站点", value: f.site && siteNames[f.site], clear: { site: "" } },
     { key: "q", label: "关键词", value: f.q, clear: { q: "" } },
     {
       key: "type",
@@ -115,6 +117,16 @@ export function DocumentFilters({
             )}
           </button>
         </div>
+        <select
+          aria-label="按站点筛选"
+          value={f.site}
+          onChange={(e) => apply({ site: e.target.value as Filters["site"] })}
+        >
+          <option value="">全部站点</option>
+          {SITE_IDS.map((id) => (
+            <option key={id} value={id}>{siteNames[id]}</option>
+          ))}
+        </select>
         <select
           aria-label="按类型筛选"
           value={f.type}

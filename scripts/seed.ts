@@ -38,6 +38,7 @@ async function main() {
       const [row] = await db
         .insert(documents)
         .values({
+          site: doc.site,
           type: doc.type,
           slug: doc.slug,
           title: doc.title,
@@ -49,7 +50,7 @@ async function main() {
           updatedAt: publishedAt,
         })
         .onConflictDoUpdate({
-          target: documents.slug,
+          target: [documents.site, documents.slug],
           set: {
             type: doc.type,
             title: doc.title,
@@ -76,7 +77,7 @@ async function main() {
         await db.insert(documentTags).values(links).onConflictDoNothing();
       }
 
-      console.log(`seeded ${doc.type}/${doc.slug}`);
+      console.log(`seeded ${doc.site}/${doc.type}/${doc.slug}`);
     }
 
     console.log(

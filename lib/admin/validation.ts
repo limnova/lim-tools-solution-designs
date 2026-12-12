@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { DocumentMeta } from "@/db/schema";
 import { parseTagNames } from "./tags";
+import { SITE_IDS } from "@/lib/sites";
 
 export const slugRule = z
   .string()
@@ -10,6 +11,7 @@ export const slugRule = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "slug 只能包含小写字母、数字和连字符。");
 
 const documentSchema = z.object({
+  site: z.enum(SITE_IDS, { error: "请选择有效的发布站点。" }),
   type: z.enum(["solution", "article"]),
   title: z.string().trim().min(1, "标题不能为空。").max(200, "标题太长。"),
   slug: slugRule,
@@ -46,6 +48,7 @@ export function firstIssue(
 
 export function parseDocumentForm(formData: FormData) {
   return documentSchema.safeParse({
+    site: formData.get("site"),
     type: formData.get("type"),
     title: formData.get("title"),
     slug: formData.get("slug"),

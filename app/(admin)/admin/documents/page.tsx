@@ -19,7 +19,7 @@ export default async function AdminDocumentsPage({
   const [result, tags, { counts }] = await Promise.all([
     listDocumentsForAdmin(filters),
     listTagsForAdmin(),
-    getAdminShellData(),
+    getAdminShellData(filters.site || undefined),
   ]);
   return (
     <DocumentsTable

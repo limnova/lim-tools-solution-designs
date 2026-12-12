@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { DocDetail } from "@/components/site/doc-detail";
 import { getAdjacentDocuments, getDocument } from "@/lib/docs";
+import { requestSite } from "@/lib/request-site";
 import { extractHeadings } from "@/lib/markdown";
 
 type Props = {
@@ -13,20 +14,24 @@ export const instant = false;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const doc = await getDocument("article", slug);
+  const doc = await getDocument(await requestSite(), "article", slug);
   if (!doc) notFound();
-  return { title: doc.title, description: doc.summary };
+  return {
+    title: doc.title,
+    description: doc.summary,
+    alternates: { canonical: `/articles/${slug}` },
+  };
 }
 
 export default async function ArticleDetailPage({ params }: Props) {
   await io();
   const { slug } = await params;
-  const doc = await getDocument("article", slug);
-  if (!doc) notFound();
-
-  const [{ prev, next }] = await Promise.all([
-    getAdjacentDocuments("article", slug),
+  const site = await requestSite();
+  const [doc, { prev, next }] = await Promise.all([
+    getDocument(site, "article", slug),
+    getAdjacentDocuments(site, "article", slug),
   ]);
+  if (!doc) notFound();
 
   return (
     <DocDetail

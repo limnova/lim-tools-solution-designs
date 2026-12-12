@@ -11,6 +11,7 @@ import {
 describe("admin filters", () => {
   it("round-trips literal search terms, tags and pagination", () => {
     const query = parseFilters({
+      site: "company",
       q: " SQL%_ ",
       tag: "C++ & 中文",
       page: "3",
@@ -28,6 +29,7 @@ describe("admin filters", () => {
   it("normalizes phases and rejects invalid or repeated parameters", () => {
     expect(
       parseFilters({
+        site: ["personal", "company"],
         type: "article",
         phase: "未设置",
         page: "-1",
@@ -35,6 +37,7 @@ describe("admin filters", () => {
         status: ["draft", "published"],
       }),
     ).toMatchObject({
+      site: "",
       type: "solution",
       phase: "未设置",
       page: 1,
@@ -58,6 +61,7 @@ describe("admin writes", () => {
   it("does not silently truncate a long tag list", () => {
     const form = new FormData();
     for (const [key, value] of Object.entries({
+      site: "company",
       type: "article",
       title: "示例",
       slug: "example",
@@ -69,6 +73,10 @@ describe("admin writes", () => {
     expect(parseDocumentForm(form).success).toBe(false);
     form.set("tags", "TypeScript");
     expect(parseDocumentForm(form).success).toBe(true);
+    form.set("site", "other");
+    expect(parseDocumentForm(form).success).toBe(false);
+    form.delete("site");
+    expect(parseDocumentForm(form).success).toBe(false);
   });
   it("removes solution metadata when converting to an article", () => {
     expect(

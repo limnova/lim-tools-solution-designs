@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DocList } from "@/components/site/doc-list";
 import { PageContainer } from "@/components/site/doc-layout";
 import { searchDocuments } from "@/lib/docs";
+import { requestSite } from "@/lib/request-site";
 
 export const metadata: Metadata = {
   title: "搜索",
@@ -17,7 +18,7 @@ type Props = {
 export default async function SearchPage({ searchParams }: Props) {
   const { q } = await searchParams;
   const query = q?.trim() ?? "";
-  const results = query ? await searchDocuments(query) : [];
+  const results = query ? await searchDocuments(await requestSite(), query) : [];
 
   return (
     <PageContainer>

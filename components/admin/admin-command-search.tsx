@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import type { AdminQuickDoc } from "@/lib/admin/types";
+import { siteNames } from "@/lib/sites";
 
 type QuickAction = {
   id: string;
@@ -99,7 +100,7 @@ export function AdminCommandSearch() {
       (doc) => ({
         id: `doc-${doc.id}`,
         label: doc.title,
-        description: `/${doc.type === "solution" ? "solutions" : "articles"}/${doc.slug}`,
+        description: `${siteNames[doc.site]} · /${doc.type === "solution" ? "solutions" : "articles"}/${doc.slug}`,
         href: `/admin/documents/${doc.id}`,
         tag: doc.status === "published" ? "已发布" : "草稿",
         isDraft: doc.status === "draft",

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { DocumentForm } from "@/components/admin/document-form";
 import { listTagsForAdmin } from "@/lib/admin/overview";
 import type { DocType } from "@/lib/navigation";
+import { parseFilters, type SearchParams } from "@/lib/admin/filters";
+import { requestSite } from "@/lib/request-site";
 
 export const metadata: Metadata = {
   title: "新建文档",
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 type Props = {
-  searchParams: Promise<{ type?: string }>;
+  searchParams: Promise<SearchParams>;
 };
 
 export default async function NewDocumentPage({ searchParams }: Props) {
@@ -22,6 +24,7 @@ export default async function NewDocumentPage({ searchParams }: Props) {
   return (
     <DocumentForm
       mode="create"
+      defaultSite={parseFilters(params).site || (await requestSite())}
       defaultType={defaultType}
       availableTags={tags.map((tag) => tag.name)}
     />

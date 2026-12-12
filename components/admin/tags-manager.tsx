@@ -1,4 +1,5 @@
 "use client";
+import { siteNames, siteOrigins } from "@/lib/sites";
 
 import { DeleteConfirm } from "./delete-confirm";
 
@@ -332,14 +333,15 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
                             >
                               文档列表
                             </Link>
-                            {tag.publishedCount > 0 && (
+                            {tag.publishedSites.map((site) => (
                               <Link
-                                href={`/tags/${tag.slug}`}
+                                key={site}
+                                href={`${siteOrigins[site]}/tags/${tag.slug}`}
                                 className="text-accent transition-colors hover:text-heading"
                               >
-                                前台页
+                                {siteNames[site]}
                               </Link>
-                            )}
+                            ))}
                             <button
                               type="button"
                               onClick={() => startEdit(tag)}

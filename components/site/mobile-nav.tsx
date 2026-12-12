@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import type { Navigation } from "@/lib/navigation";
+import type { Site } from "@/lib/sites";
 import { Logo } from "./logo";
 import { NavTree } from "./nav-tree";
 
-export function MobileNav({ nav }: { nav: Navigation }) {
+export function MobileNav({ nav, site }: { nav: Navigation; site: Site }) {
   const [open, setOpen] = useState(false);
 
   function handleClick(event: React.MouseEvent<HTMLDivElement>) {
@@ -36,7 +37,7 @@ export function MobileNav({ nav }: { nav: Navigation }) {
         <Dialog.Popup className="fixed inset-y-0 left-0 z-50 flex w-[86%] max-w-sm flex-col border-r border-border bg-bg shadow-2xl">
           <div className="flex h-12 items-center justify-between border-b border-border px-4">
             <Dialog.Title className="sr-only">站点导航</Dialog.Title>
-            <Logo />
+            <Logo site={site} />
             <Dialog.Close
               aria-label="关闭导航"
               className="grid size-8 place-items-center rounded-[8px] text-muted transition-colors hover:bg-control-1 hover:text-fg"

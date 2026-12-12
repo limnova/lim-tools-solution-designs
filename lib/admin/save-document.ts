@@ -83,6 +83,7 @@ export async function saveDocument(data: DocumentInput, id?: number) {
     const { type, slug, title, summary, content, status } = data;
     const now = new Date();
     const values = {
+      site: data.site,
       type,
       slug,
       title,
@@ -103,9 +104,9 @@ export async function saveDocument(data: DocumentInput, id?: number) {
       : await tx
           .insert(documents)
           .values(values)
-          .onConflictDoNothing({ target: documents.slug })
+          .onConflictDoNothing({ target: [documents.site, documents.slug] })
           .returning({ id: documents.id });
-    if (!row) return { error: `slug「${slug}」已被使用。` } as const;
+    if (!row) return { error: `目标站点已使用路径「${slug}」。` } as const;
     await replaceTags(tx, row.id, data.tags);
     return { id: row.id } as const;
   });

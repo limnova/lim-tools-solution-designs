@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
 import { getNavigation } from "@/lib/docs";
 
-const baseUrl =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
-  "http://localhost:3000";
+import { requestSite } from "@/lib/request-site";
+import { siteOrigins } from "@/lib/sites";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const nav = await getNavigation();
+  const site = await requestSite();
+  const baseUrl = siteOrigins[site];
+  const nav = await getNavigation(site);
 
   const documentEntries: MetadataRoute.Sitemap = [
     ...nav.solutions,

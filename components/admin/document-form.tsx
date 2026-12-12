@@ -14,6 +14,7 @@ import type { DocumentFormState } from "@/lib/action-state";
 import type { AdminDocument } from "@/lib/admin/types";
 import { formatDate, readingTime } from "@/lib/document-text";
 import type { DocType } from "@/lib/navigation";
+import { SITE_IDS, siteNames, siteOrigins, publicDocumentUrl, type Site } from "@/lib/sites";
 import { slugifyTitle } from "@/lib/slug";
 import { MarkdownEditor } from "./markdown-editor";
 import { parseTagNames } from "@/lib/admin/tags";
@@ -28,11 +29,13 @@ export function DocumentForm({
   mode,
   initial,
   defaultType = "solution",
+  defaultSite = "personal",
   availableTags = [],
 }: {
   mode: "create" | "edit";
   initial?: AdminDocument;
   defaultType?: DocType;
+  defaultSite?: Site;
   availableTags?: string[];
 }) {
   const action = mode === "edit" ? updateDocumentAction : createDocumentAction;
@@ -50,6 +53,7 @@ export function DocumentForm({
     initial?.tagNames.join(", ") ?? "",
   );
   const [type, setType] = useState<DocType>(initial?.type ?? defaultType);
+  const [site, setSite] = useState<Site>(initial?.site ?? defaultSite);
   const [status, setStatus] = useState<"draft" | "published">(
     initial?.status ?? "draft",
   );
@@ -100,6 +104,7 @@ export function DocumentForm({
 
   const dirty = initial
     ? title.trim() !== initial.title ||
+      site !== initial.site ||
       status !== initial.status ||
       type !== initial.type ||
       slug !== initial.slug ||
@@ -121,6 +126,7 @@ export function DocumentForm({
         version ||
         phase ||
         type !== defaultType ||
+        site !== defaultSite ||
         status !== "draft",
       );
 
@@ -133,10 +139,9 @@ export function DocumentForm({
     window.addEventListener("beforeunload", preventLoss);
     return () => window.removeEventListener("beforeunload", preventLoss);
   }, [dirty]);
-  const publicHref =
-    initial?.status === "published" && initial.slug
-      ? `/${initial.type === "solution" ? "solutions" : "articles"}/${initial.slug}`
-      : null;
+  const publicHref = initial?.status === "published"
+    ? publicDocumentUrl(initial)
+    : null;
 
   return (
     <div className="bp-editor space-y-5">
@@ -149,7 +154,7 @@ export function DocumentForm({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <Link
-                href="/admin/documents"
+                href={`/admin/documents?site=${initial?.site ?? defaultSite}`}
                 className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-bg px-2.5 text-[12.5px] text-muted transition-colors hover:border-control-3 hover:text-heading"
               >
                 <ArrowLeft size={14} /> <span className="sr-only sm:not-sr-only">文档列表</span>
@@ -175,7 +180,7 @@ export function DocumentForm({
                           : "bg-amber-500",
                       ].join(" ")}
                     />
-                    {status === "published"
+                    {siteNames[site]} · {status === "published"
                       ? initial?.status === "published"
                         ? "已发布"
                         : "待发布"
@@ -209,9 +214,11 @@ export function DocumentForm({
                   </>
                 ) : null}
               </span>
-              {publicHref && status === "published" && (
+              {publicHref && status === "published" && initial?.site === site && (
                 <Link
                   href={publicHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex h-9 items-center rounded-[8px] border border-border bg-bg px-3 text-[12.5px] text-fg transition-colors hover:border-control-3 hover:bg-surface-2 hover:text-heading"
                 >
                   查看前台 ↗
@@ -306,6 +313,31 @@ export function DocumentForm({
               <h2 className="border-b border-border pb-2.5 text-[14px] font-semibold text-heading">
                 发布与分类
               </h2>
+
+              <div>
+                <label className="block">
+                  <span className={labelClass}>发布站点</span>
+                  <select
+                    name="site"
+                    value={site}
+                    onChange={(event) => setSite(event.target.value as Site)}
+                    className={inputClass}
+                  >
+                    {SITE_IDS.map((id) => (
+                      <option key={id} value={id}>{siteNames[id]}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="mt-1.5 break-all text-xs text-muted">
+                  {siteOrigins[site]}
+                </p>
+                {initial?.status === "published" && site !== initial.site && (
+                  <p role="status" className="mt-2 text-xs leading-5 text-amber-700">
+                    保存后，{siteNames[initial.site]}的原链接将失效。
+                    {status === "published" && `文档将在${siteNames[site]}公开。`}
+                  </p>
+                )}
+              </div>
 
               <label className="block">
                 <span className={labelClass}>内容类型</span>

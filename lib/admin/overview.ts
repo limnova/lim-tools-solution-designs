@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { documentTags, documents, tags } from "@/db/schema";
 import { requireAdmin } from "./access";
 import { PHASES } from "./filters";
+import type { Site } from "@/lib/sites";
 
 export async function listTagsForAdmin(limit?: number) {
   await requireAdmin();
@@ -15,6 +16,10 @@ export async function listTagsForAdmin(limit?: number) {
       name: tags.name,
       slug: tags.slug,
       totalCount,
+      publishedSites: sql<Site[]>`coalesce(
+        json_agg(distinct ${documents.site} order by ${documents.site})
+        filter (where ${documents.status}='published'), '[]'::json
+      )`,
       publishedCount: sql<number>`count(*) filter (where ${documents.status}='published')::int`,
       draftCount: sql<number>`count(*) filter (where ${documents.status}='draft')::int`,
     })
@@ -27,7 +32,7 @@ export async function listTagsForAdmin(limit?: number) {
 }
 
 // React cache is scoped to one request, shared by the layout and dashboard.
-export const getAdminShellData = cache(async () => {
+export const getAdminShellData = cache(async (site?: Site) => {
   await requireAdmin();
   const [counts] = await db
     .select({
@@ -38,7 +43,8 @@ export const getAdminShellData = cache(async () => {
       draftCount: sql<number>`count(*) filter (where ${documents.status}='draft')::int`,
       tagCount: sql<number>`(select count(*)::int from ${tags})`,
     })
-    .from(documents);
+    .from(documents)
+    .where(site ? eq(documents.site, site) : undefined);
   return { counts };
 });
 
@@ -49,6 +55,7 @@ export async function getAdminDashboardData() {
     db
       .select({
         id: documents.id,
+        site: documents.site,
         title: documents.title,
         slug: documents.slug,
         type: documents.type,

@@ -13,11 +13,13 @@ export function parseFilters(params: SearchParams) {
     typeof params[key] === "string" ? params[key].trim() : "";
   const phase = text("phase");
   const type = text("type");
+  const site = text("site");
   const status = text("status");
   const sort = text("sort");
   const size = Number(text("size"));
   const page = Number(text("page"));
   return {
+    site: site === "personal" || site === "company" ? site : "",
     type: phase
       ? "solution"
       : type === "article" || type === "solution"

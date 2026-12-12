@@ -15,6 +15,7 @@ export async function GET(request: Request) {
   const rows = await db
     .select({
       id: documents.id,
+      site: documents.site,
       slug: documents.slug,
       title: documents.title,
       type: documents.type,

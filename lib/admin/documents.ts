@@ -39,6 +39,7 @@ export async function listDocumentsForAdmin(filters: Filters) {
         .where(and(eq(documentTags.documentId, documents.id), condition)),
     );
   const where = and(
+    filters.site ? eq(documents.site, filters.site) : undefined,
     type ? eq(documents.type, type) : undefined,
     status ? eq(documents.status, status) : undefined,
     phase
@@ -64,6 +65,7 @@ export async function listDocumentsForAdmin(filters: Filters) {
   const rows = await db
     .select({
       id: documents.id,
+      site: documents.site,
       type: documents.type,
       title: documents.title,
       slug: documents.slug,
@@ -81,6 +83,7 @@ export async function listDocumentsForAdmin(filters: Filters) {
 
   const docs: AdminDocumentSummary[] = rows.map((row) => ({
     id: row.id,
+    site: row.site,
     type: row.type,
     title: row.title,
     slug: row.slug,
@@ -108,6 +111,7 @@ export async function getDocumentForAdmin(
 
   return {
     id: row.id,
+    site: row.site,
     type: row.type,
     title: row.title,
     slug: row.slug,

@@ -14,6 +14,7 @@ import { getAdminDashboardData } from "@/lib/admin/overview";
 import { documentsHref } from "@/lib/admin/filters";
 import { formatDate } from "@/lib/markdown";
 import { TypeTag, Status } from "@/components/admin/document-badges";
+import { publicDocumentUrl, siteNames } from "@/lib/sites";
 
 export const metadata: Metadata = {
   title: "工作台",
@@ -196,6 +197,9 @@ export default async function AdminDashboardPage() {
                         >
                           {doc.title}
                         </Link>
+                        <Link className="text-xs text-muted" href={documentsHref({ site: doc.site })}>
+                          {siteNames[doc.site]}
+                        </Link>
                       </td>
                       <td>
                         <TypeTag type={doc.type} />
@@ -213,7 +217,7 @@ export default async function AdminDashboardPage() {
                             <Link
                               aria-label={"查看" + doc.title}
                               title="前台查看"
-                              href={`/${doc.type === "solution" ? "solutions" : "articles"}/${doc.slug}`}
+                              href={publicDocumentUrl(doc)}
                             >
                               <SquareArrowOutUpRight size={14} />
                             </Link>
@@ -241,6 +245,7 @@ export default async function AdminDashboardPage() {
                   href={"/admin/documents/" + doc.id}
                 >
                   <TypeTag type={doc.type} />
+                  <span className="shrink-0 text-xs text-muted">{siteNames[doc.site]}</span>
                   <span className="truncate">{doc.title}</span>
                   <span className="ml-auto shrink-0 text-accent">继续写</span>
                 </Link>

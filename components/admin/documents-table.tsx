@@ -21,6 +21,7 @@ import { documentsHref, DOC_TYPES, type Filters } from "@/lib/admin/filters";
 import { formatDate } from "@/lib/document-text";
 import { TypeTag, Status } from "./document-badges";
 import { DocumentFilters } from "./document-filters";
+import { publicDocumentUrl, siteNames } from "@/lib/sites";
 
 type Props = {
   docs: AdminDocumentSummary[];
@@ -45,7 +46,7 @@ export function DocumentsTable(props: Props) {
         <h1>{title}</h1>
         <Link
           className="bp-button bp-primary"
-          href={"/admin/documents/new?type=" + (f.type || "solution")}
+          href={`/admin/documents/new?type=${f.type || "solution"}${f.site ? "&site=" + f.site : ""}`}
         >
           <Plus size={16} />
           新建文档
@@ -227,11 +228,7 @@ function Results({ docs, page, total, filters: f }: Props) {
                 {docs.map((doc) => {
                   const checked = selected.has(doc.id);
                   const href = "/admin/documents/" + doc.id;
-                  const path =
-                    "/" +
-                    (doc.type === "solution" ? "solutions" : "articles") +
-                    "/" +
-                    doc.slug;
+                  const path = publicDocumentUrl(doc);
                   const published = doc.status === "published";
                   return (
                     <tr key={doc.id} data-selected={checked}>
@@ -248,7 +245,9 @@ function Results({ docs, page, total, filters: f }: Props) {
                         <Link className="font-medium text-heading" href={href}>
                           {doc.title}
                         </Link>
-                        <small title={path}>{path}</small>
+                        <small title={path}>
+                          {siteNames[doc.site]} · {new URL(path).pathname}
+                        </small>
                         {doc.meta.project && (
                           <small>
                             {doc.meta.project} {doc.meta.version}

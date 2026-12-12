@@ -1,4 +1,5 @@
 import type { DocType } from "@/lib/navigation";
+import type { Site } from "@/lib/sites";
 
 export type SeedTag = {
   name: string;
@@ -6,6 +7,7 @@ export type SeedTag = {
 };
 
 export type SeedDocument = {
+  site: Site;
   type: DocType;
   slug: string;
   title: string;
@@ -250,6 +252,7 @@ export async function publishDocument(id: number) {
 export const SEED_DOCUMENTS: SeedDocument[] = [
   {
     type: "solution",
+    site: "personal",
     slug: "payment-platform",
     title: "支付平台重构",
     summary:
@@ -266,6 +269,7 @@ export const SEED_DOCUMENTS: SeedDocument[] = [
   },
   {
     type: "solution",
+    site: "company",
     slug: "event-driven-orders",
     title: "订单事件化改造",
     summary:
@@ -282,6 +286,7 @@ export const SEED_DOCUMENTS: SeedDocument[] = [
   },
   {
     type: "solution",
+    site: "personal",
     slug: "search-service",
     title: "搜索服务选型",
     summary:
@@ -298,6 +303,7 @@ export const SEED_DOCUMENTS: SeedDocument[] = [
   },
   {
     type: "article",
+    site: "personal",
     slug: "reading-postgres-explain",
     title: "读懂 Postgres 执行计划",
     summary:
@@ -308,6 +314,7 @@ export const SEED_DOCUMENTS: SeedDocument[] = [
   },
   {
     type: "article",
+    site: "company",
     slug: "next-cache-components",
     title: "Next.js 缓存组件实践",
     summary:

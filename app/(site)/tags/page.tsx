@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/site/doc-layout";
-import { getAllTags } from "@/lib/docs";
+import { getNavigation } from "@/lib/docs";
+import { requestSite } from "@/lib/request-site";
 
 export const metadata: Metadata = {
   title: "标签",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function TagsPage() {
-  const tagList = await getAllTags();
+  const { tags: tagList } = await getNavigation(await requestSite());
 
   return (
     <PageContainer>

@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-const baseUrl =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
-  "http://localhost:3000";
+import { requestSite } from "@/lib/request-site";
+import { siteOrigins } from "@/lib/sites";
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const baseUrl = siteOrigins[await requestSite()];
   return {
     rules: [
       {

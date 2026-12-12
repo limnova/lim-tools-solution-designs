@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { DocDetail } from "@/components/site/doc-detail";
 import { getAdjacentDocuments, getDocument } from "@/lib/docs";
+import { requestSite } from "@/lib/request-site";
 import { extractHeadings } from "@/lib/markdown";
 
 type Props = {
@@ -13,9 +14,13 @@ export const instant = false;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const doc = await getDocument("solution", slug);
+  const doc = await getDocument(await requestSite(), "solution", slug);
   if (!doc) notFound();
-  return { title: doc.title, description: doc.summary };
+  return {
+    title: doc.title,
+    description: doc.summary,
+    alternates: { canonical: `/solutions/${slug}` },
+  };
 }
 
 export default async function SolutionDetailPage({ params }: Props) {
@@ -23,12 +28,12 @@ export default async function SolutionDetailPage({ params }: Props) {
   // real 404 status instead of a streamed not-found page.
   await io();
   const { slug } = await params;
-  const doc = await getDocument("solution", slug);
-  if (!doc) notFound();
-
-  const [{ prev, next }] = await Promise.all([
-    getAdjacentDocuments("solution", slug),
+  const site = await requestSite();
+  const [doc, { prev, next }] = await Promise.all([
+    getDocument(site, "solution", slug),
+    getAdjacentDocuments(site, "solution", slug),
   ]);
+  if (!doc) notFound();
 
   return (
     <DocDetail

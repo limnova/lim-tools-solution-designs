@@ -29,6 +29,7 @@ export default async function EditDocumentPage({ params }: Props) {
 
   return (
     <DocumentForm
+      key={doc.id}
       mode="edit"
       initial={doc}
       availableTags={tags.map((tag) => tag.name)}

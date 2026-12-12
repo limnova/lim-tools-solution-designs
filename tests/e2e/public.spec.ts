@@ -1,4 +1,43 @@
 import { expect, test } from "@playwright/test";
+import { siteOrigins } from "../../lib/sites";
+
+test("each hostname serves its own navigation, search, tags and metadata", async ({
+  page,
+  request,
+}) => {
+  const { company, personal } = siteOrigins;
+  await page.goto(company);
+  await page.waitForURL(company + "/solutions/event-driven-orders");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("订单事件化改造");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", page.url());
+  await expect(page).toHaveTitle(/公司站/);
+  await expect(page.getByRole("link", { name: "支付平台重构" })).toHaveCount(0);
+  await page.goto(company + "/solutions/payment-platform");
+  await expect(page.getByText("这个页面不存在")).toBeVisible();
+  await page.goto(personal + "/tags/frontend");
+  await expect(page.getByText("这个页面不存在")).toBeVisible();
+  await page.goto(company + "/tags/frontend");
+  await expect(page.locator("main")).toContainText("Next.js 缓存组件实践");
+  await page.goto(company + "/search?q=支付平台重构");
+  await expect(page.getByText("没有找到匹配的内容。")).toBeVisible();
+
+  for (const [origin, own, other] of [
+    [company, "event-driven-orders", "payment-platform"],
+    [personal, "payment-platform", "event-driven-orders"],
+  ]) {
+    const headers = { host: new URL(origin).host };
+    const sitemap = await (await request.get("/sitemap.xml", { headers })).text();
+    expect(sitemap).toContain(origin + "/solutions/" + own);
+    expect(sitemap).not.toContain(other);
+    const robots = await (await request.get("/robots.txt", { headers })).text();
+    expect(robots).toContain(origin + "/sitemap.xml");
+    const search = await request.get("/api/search?q=订单事件化改造", { headers });
+    const { hits } = await search.json();
+    expect(hits.map((hit: { slug: string }) => hit.slug)).toEqual(
+      origin === company ? ["event-driven-orders"] : [],
+    );
+  }
+});
 
 test("root opens the first published solution", async ({ page }) => {
   await page.goto("/");
