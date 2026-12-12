@@ -1,0 +1,84 @@
+import "server-only";
+import { cache } from "react";
+import { count, desc, eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { documentTags, documents, tags } from "@/db/schema";
+import { requireAdmin } from "./access";
+import { PHASES } from "./filters";
+
+export async function listTagsForAdmin(limit?: number) {
+  await requireAdmin();
+  const totalCount = count(documents.id);
+  const query = db
+    .select({
+      id: tags.id,
+      name: tags.name,
+      slug: tags.slug,
+      totalCount,
+      publishedCount: sql<number>`count(*) filter (where ${documents.status}='published')::int`,
+      draftCount: sql<number>`count(*) filter (where ${documents.status}='draft')::int`,
+    })
+    .from(tags)
+    .leftJoin(documentTags, eq(tags.id, documentTags.tagId))
+    .leftJoin(documents, eq(documentTags.documentId, documents.id))
+    .groupBy(tags.id)
+    .orderBy(desc(totalCount), tags.name);
+  return limit ? query.limit(limit) : query;
+}
+
+// React cache is scoped to one request, shared by the layout and dashboard.
+export const getAdminShellData = cache(async () => {
+  await requireAdmin();
+  const [counts] = await db
+    .select({
+      totalDocs: count(),
+      solutionCount: sql<number>`count(*) filter (where ${documents.type}='solution')::int`,
+      articleCount: sql<number>`count(*) filter (where ${documents.type}='article')::int`,
+      publishedCount: sql<number>`count(*) filter (where ${documents.status}='published')::int`,
+      draftCount: sql<number>`count(*) filter (where ${documents.status}='draft')::int`,
+      tagCount: sql<number>`(select count(*)::int from ${tags})`,
+    })
+    .from(documents);
+  return { counts };
+});
+
+export async function getAdminDashboardData() {
+  await requireAdmin();
+  const phase = sql<string>`coalesce(nullif(trim(${documents.meta}->>'phase'),''),'未设置')`;
+  const recent = () =>
+    db
+      .select({
+        id: documents.id,
+        title: documents.title,
+        slug: documents.slug,
+        type: documents.type,
+        status: documents.status,
+        updatedAt: documents.updatedAt,
+      })
+      .from(documents)
+      .orderBy(desc(documents.updatedAt), desc(documents.id));
+  const [{ counts }, recentDocs, draftDocs, phases, topTags] =
+    await Promise.all([
+      getAdminShellData(),
+      recent().limit(6),
+      recent().where(eq(documents.status, "draft")).limit(5),
+      db
+        .select({ phase, count: count() })
+        .from(documents)
+        .where(eq(documents.type, "solution"))
+        .groupBy(phase),
+      listTagsForAdmin(12),
+    ]);
+  const buckets = new Map<string, number>(PHASES.map((name) => [name, 0]));
+  for (const row of phases) buckets.set(row.phase, row.count);
+  return {
+    counts,
+    recentDocs,
+    draftDocs,
+    phaseDistribution: Array.from(buckets, ([phase, count]) => ({
+      phase,
+      count,
+    })),
+    topTags,
+  };
+}

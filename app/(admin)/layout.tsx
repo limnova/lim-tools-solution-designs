@@ -1,8 +1,8 @@
-import { redirect } from "next/navigation";
+import "./admin.css";
 import { io } from "next/cache";
-import { auth } from "@/auth";
+import { requireAdmin } from "@/lib/admin/access";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { getAdminShellData } from "@/lib/admin";
+import { getAdminShellData } from "@/lib/admin/overview";
 
 export const instant = false;
 
@@ -14,16 +14,12 @@ export default async function AdminLayout({
   // Auth.js reads Web Crypto, which cannot be prerendered. Keep the whole
   // admin shell at request time.
   await io();
-  const session = await auth();
-  if (!session?.user) redirect("/login?callbackUrl=/admin");
+  const user = await requireAdmin();
 
   const shellData = await getAdminShellData();
 
   return (
-    <AdminShell
-      userEmail={session.user.email ?? "admin"}
-      shellData={shellData}
-    >
+    <AdminShell userEmail={user.email ?? "admin"} shellData={shellData}>
       {children}
     </AdminShell>
   );

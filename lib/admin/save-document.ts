@@ -1,0 +1,112 @@
+import "server-only";
+import { eq, inArray, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { documents, documentTags, tags } from "@/db/schema";
+import { slugifyTitle } from "@/lib/slug";
+import { buildMeta, type DocumentInput } from "./validation";
+
+export class TagConflict extends Error {}
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// A manually assigned tag slug must survive a round trip through the editor.
+async function replaceTags(
+  tx: Transaction,
+  documentId: number,
+  names: string[],
+) {
+  await tx.delete(documentTags).where(eq(documentTags.documentId, documentId));
+  if (!names.length) return;
+
+  const normalized = names.map((name) => name.toLowerCase());
+  const existing = await tx
+    .select()
+    .from(tags)
+    .where(inArray(sql`lower(${tags.name})`, normalized))
+    .orderBy(tags.id);
+  const ids = new Set<number>();
+  const missing = new Map<string, string>();
+  for (const name of names) {
+    const match =
+      existing.find((tag) => tag.name === name) ??
+      existing.find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+    if (match) ids.add(match.id);
+    else {
+      const slug = slugifyTitle(name);
+      if (missing.has(slug))
+        throw new TagConflict("标签路径重复，请先在标签管理中设置不同的路径。");
+      missing.set(slug, name);
+    }
+  }
+  if (missing.size) {
+    const values = Array.from(missing, ([slug, name]) => ({ slug, name })).sort(
+      (a, b) => a.slug.localeCompare(b.slug),
+    );
+    await tx
+      .insert(tags)
+      .values(values)
+      .onConflictDoNothing({ target: tags.slug });
+    const rows = await tx
+      .select()
+      .from(tags)
+      .where(inArray(tags.slug, [...missing.keys()]));
+    if (rows.length !== missing.size)
+      throw new TagConflict("标签已发生变化，请刷新后重试。");
+    for (const tag of rows) {
+      if (tag.name.toLowerCase() !== missing.get(tag.slug)?.toLowerCase())
+        throw new TagConflict(
+          "标签路径已被其他标签占用，请先在标签管理中创建标签。",
+        );
+      ids.add(tag.id);
+    }
+  }
+  await tx
+    .insert(documentTags)
+    .values(Array.from(ids, (tagId) => ({ documentId, tagId })));
+}
+
+export async function saveDocument(data: DocumentInput, id?: number) {
+  return db.transaction(async (tx) => {
+    const previous = id
+      ? (
+          await tx
+            .select({
+              meta: documents.meta,
+              publishedAt: documents.publishedAt,
+            })
+            .from(documents)
+            .where(eq(documents.id, id))
+            .for("update")
+        )[0]
+      : undefined;
+    if (id && !previous) return { error: "文档不存在。" } as const;
+    const { type, slug, title, summary, content, status } = data;
+    const now = new Date();
+    const values = {
+      type,
+      slug,
+      title,
+      summary,
+      content,
+      status,
+      meta: buildMeta(type, previous?.meta ?? {}, data),
+      publishedAt:
+        status === "published" ? (previous?.publishedAt ?? now) : null,
+      updatedAt: now,
+    };
+    const [row] = id
+      ? await tx
+          .update(documents)
+          .set(values)
+          .where(eq(documents.id, id))
+          .returning({ id: documents.id })
+      : await tx
+          .insert(documents)
+          .values(values)
+          .onConflictDoNothing({ target: documents.slug })
+          .returning({ id: documents.id });
+    if (!row) return { error: `slug「${slug}」已被使用。` } as const;
+    await replaceTags(tx, row.id, data.tags);
+    return { id: row.id } as const;
+  });
+}

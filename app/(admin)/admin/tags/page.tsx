@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { TagsManager } from "@/components/admin/tags-manager";
-import { listTagsForAdmin } from "@/lib/admin";
+import { listTagsForAdmin } from "@/lib/admin/overview";
 
 export const metadata: Metadata = {
   title: "标签管理",

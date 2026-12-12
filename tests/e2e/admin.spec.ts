@@ -3,6 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 const email = process.env.ADMIN_EMAIL ?? "admin@blueprint.local";
 const password = process.env.ADMIN_PASSWORD ?? "blueprint-admin";
 
+async function confirmDelete(page: Page) {
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "确认删除" }).click();
+}
 async function login(page: Page) {
   await page.goto("/login");
   await page.fill('input[name="email"]', email);
@@ -54,11 +59,9 @@ test("admin can create, publish and delete a document", async ({ page }) => {
   ).toBeVisible();
 
   await page.goto(`/admin/documents/${id}`);
-  page.once("dialog", (dialog) => dialog.accept());
-  await Promise.all([
-    page.waitForURL("**/admin"),
-    page.getByRole("button", { name: "删除文档" }).click(),
-  ]);
+  await page.getByRole("button", { name: "删除文档" }).click();
+  await confirmDelete(page);
+  await page.waitForURL("**/admin");
 
   await page.goto(`/articles/${slug}`);
   await expect(page.getByText("这个页面不存在")).toBeVisible();
@@ -78,13 +81,19 @@ test("admin console supports dashboard, document filtering, and tag management",
     page.getByRole("heading", { level: 1, name: "工作台" }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: /全部文档/ }).first().click();
+  await page
+    .getByRole("link", { name: /全部文档/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/admin\/documents$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "全部文档" }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: /标签管理/ }).first().click();
+  await page
+    .getByRole("link", { name: /标签管理/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/admin\/tags$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "标签管理" }),
@@ -97,7 +106,127 @@ test("admin console supports dashboard, document filtering, and tag management",
   await expect(page.getByText(tagName)).toBeVisible();
 
   const tagRow = page.locator("tr", { hasText: tagName });
-  page.once("dialog", (dialog) => dialog.accept());
   await tagRow.getByRole("button", { name: "删除" }).click();
+  await confirmDelete(page);
   await expect(page.getByText(`已删除标签「${tagName}」。`)).toBeVisible();
+});
+
+test("private search requires authentication and filters survive a reload", async ({
+  page,
+  request,
+}) => {
+  expect((await request.get("/api/admin/search?q=payment")).status()).toBe(401);
+  await login(page);
+  await page.getByRole("button", { name: "快速跳转" }).click();
+  await page.getByLabel("搜索后台内容").fill("payment-platform");
+  await expect(
+    page.getByRole("dialog").getByText("支付平台重构", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.goto("/admin/documents");
+  await page.getByLabel("关键词搜索").fill("支付");
+  await page.getByRole("button", { name: "搜索文档" }).click();
+  await expect(page).toHaveURL(/q=/);
+  await page.getByLabel("按方案阶段筛选").selectOption({ label: "已落地" });
+  await expect(page).toHaveURL(/phase=/);
+  await page.reload();
+  await expect(page.getByLabel("关键词搜索")).toHaveValue("支付");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("tbody")).toContainText("支付平台重构");
+  await page.getByRole("button", { name: "移除阶段筛选" }).click();
+  await expect(page).not.toHaveURL(/phase=/);
+  await expect(page.getByLabel("关键词搜索")).toHaveValue("支付");
+  await expect(page.getByLabel("按类型筛选")).toHaveValue("solution");
+  await page.getByLabel("全选当前页文档").check();
+  await expect(page.getByText("批量删除")).toBeVisible();
+  await page.getByLabel("按类型筛选").selectOption("article");
+  await expect(page.getByText("批量删除")).toHaveCount(0);
+  await expect(page.getByLabel("按方案阶段筛选")).toHaveValue("");
+});
+
+test("mobile console keeps document actions and navigation accessible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  await page.getByLabel("打开后台菜单").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "全部文档" })
+    .click();
+  await expect(page.locator("tbody").getByText("编辑").first()).toBeVisible();
+  const action = await page
+    .locator("tbody")
+    .getByText("删除")
+    .first()
+    .boundingBox();
+  expect(action && action.x + action.width).toBeLessThanOrEqual(390);
+});
+
+test("tag collisions roll back saves, and bulk changes affect selected documents", async ({
+  page,
+}) => {
+  await login(page);
+  const slug = "tx-check-" + Date.now();
+  const name = "自定义标签" + Date.now();
+  await page.goto("/admin/tags");
+  await page.getByLabel("新标签名称").fill(name);
+  await page.getByLabel("新标签 Slug").fill(slug);
+  await page.getByRole("button", { name: "新建标签" }).click();
+  await expect(page.getByText("标签已创建。")).toBeVisible();
+  await page.goto("/admin/documents/new");
+  await page.fill('input[name="title"]', slug);
+  await page.fill('input[name="slug"]', slug);
+  await page.getByLabel("正文（Markdown）").fill("## 事务回滚");
+  await page.fill('input[name="tags"]', slug);
+  const save = page.getByRole("button", { name: "保存", exact: true });
+  await save.click();
+  await expect(page.locator("main").getByRole("alert")).toContainText(
+    "标签路径已被其他标签占用",
+  );
+  await page.fill('input[name="tags"]', name);
+  await save.click();
+  await page.waitForURL(/\/admin\/documents\/\d+$/);
+  await page.goto("/admin/documents?tag=" + encodeURIComponent(name));
+  const row = page.locator("tbody tr", { hasText: slug });
+  await expect(row).toHaveCount(1);
+  await row.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "批量发布" }).click();
+  await expect(row.getByText("已发布")).toBeVisible();
+  await row.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "批量删除" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText(
+    "删除选中的 1 篇文档",
+  );
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(row.getByRole("checkbox")).toBeChecked();
+  await page.getByRole("button", { name: "批量删除" }).click();
+  await confirmDelete(page);
+  await expect(row).toHaveCount(0);
+  await page.goto("/admin/tags");
+  const tagRow = page.locator("tbody tr", { hasText: name });
+  await expect(tagRow).toHaveCount(1);
+  await expect(tagRow).toContainText(slug);
+  await tagRow.getByRole("button", { name: "删除" }).click();
+  await confirmDelete(page);
+  await expect(tagRow).toHaveCount(0);
+});
+
+test("editor formatting, preview and unsaved state", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/documents/new");
+  await expect(page.getByText("未保存", { exact: true })).toHaveCount(0);
+  const body = page.getByLabel("正文（Markdown）");
+  await body.fill("选中的文字");
+  await body.selectText();
+  await body.press("Control+b");
+  await expect(body).toHaveValue("**选中的文字**");
+  await expect(page.getByText("未保存", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "预览" }).click();
+  await expect(
+    page.locator("main strong").filter({ hasText: "选中的文字" }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "编辑" }).click();
+  await body.fill("");
+  await expect(page.getByText("未保存", { exact: true })).toHaveCount(0);
 });

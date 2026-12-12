@@ -1,21 +1,22 @@
 "use client";
 
+import { DeleteConfirm } from "./delete-confirm";
+
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+
 import { useMemo, useState, useTransition } from "react";
 import {
   createTagAction,
   deleteTagAction,
   updateTagAction,
-} from "@/app/(admin)/admin/actions";
-import type { AdminTagItem } from "@/lib/admin";
+} from "@/app/(admin)/admin/tags/actions";
+import type { AdminTagItem } from "@/lib/admin/types";
 import { slugifyTitle } from "@/lib/slug";
 
 const inputClass =
   "h-9 rounded-[8px] border border-border bg-bg px-3 text-[13px] text-fg outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const [newName, setNewName] = useState("");
@@ -23,7 +24,9 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
   const [newSlugTouched, setNewSlugTouched] = useState(false);
 
   const [query, setQuery] = useState("");
-  const [usageFilter, setUsageFilter] = useState<"all" | "used" | "unused">("all");
+  const [usageFilter, setUsageFilter] = useState<"all" | "used" | "unused">(
+    "all",
+  );
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
@@ -78,7 +81,6 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
       if (result.ok) {
         setEditingId(null);
         setFeedback({ kind: "success", text: "标签已更新。" });
-        router.refresh();
       } else {
         setFeedback({ kind: "error", text: result.error ?? "更新失败。" });
       }
@@ -86,18 +88,11 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
   }
 
   function handleDelete(tag: AdminTagItem) {
-    const prompt =
-      tag.totalCount > 0
-        ? `标签「${tag.name}」关联了 ${tag.totalCount} 篇文档。删除标签不会删除文档，确定删除？`
-        : `确定删除未使用的标签「${tag.name}」？`;
-    if (!window.confirm(prompt)) return;
-
     setFeedback(null);
     startTransition(async () => {
       const result = await deleteTagAction(tag.id);
       if (result.ok) {
         setFeedback({ kind: "success", text: `已删除标签「${tag.name}」。` });
-        router.refresh();
       } else {
         setFeedback({ kind: "error", text: result.error ?? "删除失败。" });
       }
@@ -114,7 +109,6 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
         setNewSlug("");
         setNewSlugTouched(false);
         setFeedback({ kind: "success", text: "标签已创建。" });
-        router.refresh();
       } else {
         setFeedback({ kind: "error", text: result.error ?? "创建失败。" });
       }
@@ -130,15 +124,18 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
             标签管理
           </h1>
           <p className="mt-1 text-[13.5px] text-muted">
-            共 <span className="tabular-nums text-fg">{stats.total}</span> 个标签，其中{" "}
-            <span className="tabular-nums text-fg">{stats.used}</span> 个已关联文档，
-            <span className="tabular-nums text-fg">{stats.unused}</span> 个未使用。
+            共 <span className="tabular-nums text-fg">{stats.total}</span>{" "}
+            个标签，其中{" "}
+            <span className="tabular-nums text-fg">{stats.used}</span>{" "}
+            个已关联文档，
+            <span className="tabular-nums text-fg">{stats.unused}</span>{" "}
+            个未使用。
           </p>
         </div>
       </div>
 
       {/* Create Tag Card */}
-      <section className="rounded-[12px] border border-border bg-bg p-5">
+      <section className="rounded-[8px] border border-border bg-bg p-5">
         <h2 className="text-[14.5px] font-semibold text-heading">新建标签</h2>
         <p className="mt-0.5 text-[12.5px] text-muted">
           标签用于聚合技术方案与文章索引；中文名称会自动转为拼音 Slug。
@@ -177,7 +174,7 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
           <button
             type="submit"
             disabled={isPending}
-            className="h-9 cursor-pointer rounded-[8px] bg-heading px-4 text-[13px] font-medium text-bg transition-opacity hover:opacity-88 disabled:opacity-50"
+            className="h-9 cursor-pointer bp-primary rounded-[6px] px-4 text-[13px] font-medium text-bg transition-opacity hover:opacity-88 disabled:opacity-50"
           >
             {isPending ? "处理中…" : "新建标签"}
           </button>
@@ -206,7 +203,7 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
       )}
 
       {/* Filter & Tag List Table */}
-      <section className="overflow-hidden rounded-[12px] border border-border bg-bg">
+      <section className="overflow-hidden rounded-[8px] border border-border bg-bg">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div className="flex items-center gap-1 rounded-[8px] border border-border bg-surface-2 p-0.5 text-[12.5px]">
             {[
@@ -246,7 +243,7 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-left text-[13.5px]">
+            <table className="bp-tags w-full min-w-[680px] border-collapse text-left text-[13.5px]">
               <thead className="border-b border-border bg-surface-2 text-[12px] text-muted">
                 <tr>
                   <th className="px-4 py-3 font-medium">标签名称</th>
@@ -259,17 +256,22 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
                 {filtered.map((tag) => {
                   const isEditing = editingId === tag.id;
                   return (
-                    <tr key={tag.id} className="transition-colors hover:bg-surface-2/50">
+                    <tr
+                      key={tag.id}
+                      className="transition-colors hover:bg-surface-2/50"
+                    >
                       <td className="px-4 py-3">
                         {isEditing ? (
                           <input
                             value={editName}
-                            onChange={(event) => setEditName(event.target.value)}
+                            onChange={(event) =>
+                              setEditName(event.target.value)
+                            }
                             aria-label="编辑标签名称"
                             className={`${inputClass} h-8 w-44`}
                           />
                         ) : (
-                          <span className="inline-flex items-center rounded-full border border-border bg-bg px-2.5 py-0.5 text-[12.5px] font-medium text-heading">
+                          <span className="inline-flex items-center bp-chip px-2.5 py-0.5 text-[12.5px] font-medium text-heading">
                             {tag.name}
                           </span>
                         )}
@@ -279,7 +281,9 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
                         {isEditing ? (
                           <input
                             value={editSlug}
-                            onChange={(event) => setEditSlug(event.target.value)}
+                            onChange={(event) =>
+                              setEditSlug(event.target.value)
+                            }
                             aria-label="编辑标签 Slug"
                             className={`${inputClass} h-8 w-48 font-mono`}
                           />
@@ -289,10 +293,14 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
                       </td>
 
                       <td className="px-4 py-3 text-[12.5px] tabular-nums text-muted">
-                        <span className="font-medium text-heading">{tag.totalCount}</span> 篇
+                        <span className="font-medium text-heading">
+                          {tag.totalCount}
+                        </span>{" "}
+                        篇
                         {tag.totalCount > 0 && (
                           <span className="ml-2 text-[11.5px]">
-                            （已发布 {tag.publishedCount} · 草稿 {tag.draftCount}）
+                            （已发布 {tag.publishedCount} · 草稿{" "}
+                            {tag.draftCount}）
                           </span>
                         )}
                       </td>
@@ -320,14 +328,14 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
                           <div className="inline-flex items-center gap-3 text-[12.5px]">
                             <Link
                               href={`/admin/documents?tag=${encodeURIComponent(tag.name)}`}
-                              className="text-muted transition-colors hover:text-heading"
+                              className="text-accent transition-colors hover:text-heading"
                             >
                               文档列表
                             </Link>
                             {tag.publishedCount > 0 && (
                               <Link
                                 href={`/tags/${tag.slug}`}
-                                className="text-muted transition-colors hover:text-heading"
+                                className="text-accent transition-colors hover:text-heading"
                               >
                                 前台页
                               </Link>
@@ -335,18 +343,23 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
                             <button
                               type="button"
                               onClick={() => startEdit(tag)}
-                              className="cursor-pointer font-medium text-heading transition-colors hover:text-accent"
+                              className="cursor-pointer font-medium text-accent transition-colors hover:underline"
                             >
                               重命名
                             </button>
-                            <button
-                              type="button"
+                            <DeleteConfirm
+                              label="删除"
+                              title="删除这个标签？"
                               disabled={isPending}
-                              onClick={() => handleDelete(tag)}
-                              className="cursor-pointer text-red-600/85 transition-colors hover:text-red-600 disabled:opacity-50 dark:text-red-400"
+                              onConfirm={() => handleDelete(tag)}
                             >
-                              删除
-                            </button>
+                              「{tag.name}」
+                              {tag.totalCount > 0
+                                ? "关联了 " +
+                                  tag.totalCount +
+                                  " 篇文档。删除标签会解除关联，文档内容将保留。"
+                                : "尚未关联文档，删除后无法恢复。"}
+                            </DeleteConfirm>
                           </div>
                         )}
                       </td>

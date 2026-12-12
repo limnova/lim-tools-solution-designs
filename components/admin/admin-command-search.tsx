@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
-import type { AdminQuickDoc } from "@/lib/admin";
+import type { AdminQuickDoc } from "@/lib/admin/types";
 
 type QuickAction = {
   id: string;
@@ -44,7 +44,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   },
 ];
 
-export function AdminCommandSearch({ docs }: { docs: AdminQuickDoc[] }) {
+export function AdminCommandSearch() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -63,17 +63,40 @@ export function AdminCommandSearch({ docs }: { docs: AdminQuickDoc[] }) {
 
   const trimmed = query.trim().toLowerCase();
 
+  const [result, setResult] = useState<{
+    query: string;
+    docs: AdminQuickDoc[];
+    failed?: boolean;
+  }>();
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const timer = setTimeout(
+      async () => {
+        try {
+          const response = await fetch(
+            "/api/admin/search?q=" + encodeURIComponent(trimmed),
+            { signal: controller.signal },
+          );
+          if (!response.ok) throw new Error();
+          const docs = await response.json();
+          if (!controller.signal.aborted) setResult({ query: trimmed, docs });
+        } catch {
+          if (!controller.signal.aborted)
+            setResult({ query: trimmed, docs: [], failed: true });
+        }
+      },
+      trimmed ? 180 : 0,
+    );
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, trimmed]);
+
   const items = useMemo(() => {
-    const matchedDocs = docs
-      .filter((doc) => {
-        if (!trimmed) return true;
-        return (
-          doc.title.toLowerCase().includes(trimmed) ||
-          doc.slug.toLowerCase().includes(trimmed)
-        );
-      })
-      .slice(0, trimmed ? 10 : 6)
-      .map((doc) => ({
+    const matchedDocs = (result?.query === trimmed ? result.docs : []).map(
+      (doc) => ({
         id: `doc-${doc.id}`,
         label: doc.title,
         description: `/${doc.type === "solution" ? "solutions" : "articles"}/${doc.slug}`,
@@ -81,7 +104,8 @@ export function AdminCommandSearch({ docs }: { docs: AdminQuickDoc[] }) {
         tag: doc.status === "published" ? "已发布" : "草稿",
         isDraft: doc.status === "draft",
         kind: doc.type === "solution" ? "方案" : "文章",
-      }));
+      }),
+    );
 
     const matchedActions = QUICK_ACTIONS.filter((action) => {
       if (!trimmed) return true;
@@ -96,13 +120,14 @@ export function AdminCommandSearch({ docs }: { docs: AdminQuickDoc[] }) {
     }));
 
     return [...matchedDocs, ...matchedActions];
-  }, [docs, trimmed]);
+  }, [result, trimmed]);
 
   const activeIndex = items.length > 0 ? Math.min(active, items.length - 1) : 0;
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
     if (!next) {
+      setResult(undefined);
       setQuery("");
       setActive(0);
     }
@@ -130,7 +155,10 @@ export function AdminCommandSearch({ docs }: { docs: AdminQuickDoc[] }) {
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-[8px] border border-border bg-surface-2 px-2.5 text-[12.5px] text-muted transition-colors hover:border-control-3 hover:bg-control-1 hover:text-fg">
+      <Dialog.Trigger
+        aria-label="快速跳转"
+        className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-[8px] border border-border bg-surface-2 px-2.5 text-[12.5px] text-muted transition-colors hover:border-control-3 hover:bg-control-1 hover:text-fg"
+      >
         <svg
           viewBox="0 0 20 20"
           fill="none"
@@ -205,7 +233,11 @@ export function AdminCommandSearch({ docs }: { docs: AdminQuickDoc[] }) {
           <div className="max-h-[60vh] overflow-y-auto p-2 scroll-thin">
             {items.length === 0 ? (
               <p className="px-3 py-8 text-center text-[13px] text-muted">
-                未找到匹配的文档或操作
+                {result?.query !== trimmed
+                  ? "正在搜索…"
+                  : result.failed
+                    ? "搜索失败，请稍后重试"
+                    : "未找到匹配的文档或操作"}
               </p>
             ) : (
               items.map((item, index) => (
@@ -216,7 +248,9 @@ export function AdminCommandSearch({ docs }: { docs: AdminQuickDoc[] }) {
                   onClick={() => navigate(item.href)}
                   className={[
                     "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors",
-                    index === activeIndex ? "bg-surface-2" : "hover:bg-surface-2/60",
+                    index === activeIndex
+                      ? "bg-surface-2"
+                      : "hover:bg-surface-2/60",
                   ].join(" ")}
                 >
                   <span className="min-w-0 flex-1">

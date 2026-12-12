@@ -55,7 +55,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="h-10 w-full rounded-md bg-fg text-[13px] font-medium text-bg transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
+        className="h-10 w-full rounded-md bg-[#1677ff] text-[14px] font-medium text-white transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "登录中…" : "登录"}
       </button>

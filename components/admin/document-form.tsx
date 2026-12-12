@@ -1,5 +1,8 @@
 "use client";
 
+import { DeleteConfirm } from "./delete-confirm";
+
+import { ArrowLeft, CheckCircle2, LoaderCircle, Save } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -8,67 +11,18 @@ import {
   updateDocumentAction,
 } from "@/app/(admin)/admin/actions";
 import type { DocumentFormState } from "@/lib/action-state";
-import type { AdminDocument } from "@/lib/admin";
-import { formatDate, readingTime } from "@/lib/markdown";
+import type { AdminDocument } from "@/lib/admin/types";
+import { formatDate, readingTime } from "@/lib/document-text";
 import type { DocType } from "@/lib/navigation";
 import { slugifyTitle } from "@/lib/slug";
-import { MarkdownPreview } from "./markdown-preview";
-
+import { MarkdownEditor } from "./markdown-editor";
+import { parseTagNames } from "@/lib/admin/tags";
 const initialState: DocumentFormState = {};
 
 const inputClass =
   "h-9 w-full rounded-[8px] border border-border bg-bg px-3 text-[13.5px] text-fg outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 const labelClass = "mb-1.5 block text-[12px] font-medium text-fg";
-
-type EditorMode = "write" | "split" | "preview";
-
-type ToolbarItem = {
-  label: string;
-  title: string;
-  before: string;
-  after?: string;
-  placeholder?: string;
-  block?: boolean;
-};
-
-const TOOLBAR_ITEMS: ToolbarItem[] = [
-  { label: "H2", title: "二级标题", before: "## ", placeholder: "章节标题", block: true },
-  { label: "H3", title: "三级标题", before: "### ", placeholder: "小节标题", block: true },
-  { label: "B", title: "加粗", before: "**", after: "**", placeholder: "加粗文字" },
-  { label: "I", title: "斜体", before: "*", after: "*", placeholder: "斜体文字" },
-  { label: "</>", title: "行内代码", before: "`", after: "`", placeholder: "code" },
-  {
-    label: "代码块",
-    title: "插入代码块",
-    before: "```ts\n",
-    after: "\n```",
-    placeholder: "// 在这里编写代码",
-    block: true,
-  },
-  { label: "引用", title: "引用块", before: "> ", placeholder: "引用内容", block: true },
-  { label: "列表", title: "无序列表", before: "- ", placeholder: "列表项", block: true },
-  {
-    label: "表格",
-    title: "插入表格",
-    before: "| 列 1 | 列 2 |\n| --- | --- |\n| 内容 | 内容 |",
-    block: true,
-  },
-  {
-    label: "链接",
-    title: "插入链接",
-    before: "[",
-    after: "](https://)",
-    placeholder: "链接文字",
-  },
-];
-
-function parseTagList(raw: string): string[] {
-  return raw
-    .split(/[,，]/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
 
 export function DocumentForm({
   mode,
@@ -81,24 +35,27 @@ export function DocumentForm({
   defaultType?: DocType;
   availableTags?: string[];
 }) {
-  const action =
-    mode === "edit" ? updateDocumentAction : createDocumentAction;
+  const action = mode === "edit" ? updateDocumentAction : createDocumentAction;
   const [state, formAction, pending] = useActionState(action, initialState);
 
+  const deleteForm = useRef<HTMLFormElement>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [title, setTitle] = useState(initial?.title ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
   const [content, setContent] = useState(initial?.content ?? "");
   const [summary, setSummary] = useState(initial?.summary ?? "");
-  const [tagsInput, setTagsInput] = useState(initial?.tagNames.join(", ") ?? "");
+  const [tagsInput, setTagsInput] = useState(
+    initial?.tagNames.join(", ") ?? "",
+  );
   const [type, setType] = useState<DocType>(initial?.type ?? defaultType);
   const [status, setStatus] = useState<"draft" | "published">(
     initial?.status ?? "draft",
   );
-  const [editorMode, setEditorMode] = useState<EditorMode>("write");
+  const [project, setProject] = useState(initial?.meta.project ?? "");
+  const [version, setVersion] = useState(initial?.meta.version ?? "");
+  const [phase, setPhase] = useState(initial?.meta.phase ?? "");
 
   const stats = useMemo(() => {
     const trimmed = content.trim();
@@ -107,22 +64,22 @@ export function DocumentForm({
     return { chars, minutes };
   }, [content]);
 
-  const activeTags = useMemo(() => parseTagList(tagsInput), [tagsInput]);
+  const activeTags = useMemo(() => parseTagNames(tagsInput), [tagsInput]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        formRef.current?.requestSubmit();
+        if (!pending) formRef.current?.requestSubmit();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [pending]);
 
   function handleTitleChange(value: string) {
     setTitle(value);
-    if (!slugTouched) setSlug(slugifyTitle(value));
+    if (!slugTouched) setSlug(value.trim() ? slugifyTitle(value) : "");
   }
 
   function regenerateSlug() {
@@ -131,7 +88,7 @@ export function DocumentForm({
   }
 
   function toggleTagChip(tagName: string) {
-    const current = parseTagList(tagsInput);
+    const current = parseTagNames(tagsInput);
     const exists = current.some(
       (item) => item.toLowerCase() === tagName.toLowerCase(),
     );
@@ -141,70 +98,61 @@ export function DocumentForm({
     setTagsInput(next.join(", "));
   }
 
-  function insertMarkdown(item: ToolbarItem) {
-    const el = textareaRef.current;
-    if (!el) {
-      const snippet = `${item.before}${item.placeholder ?? ""}${item.after ?? ""}`;
-      setContent((prev) => (prev ? `${prev}\n${snippet}` : snippet));
-      return;
-    }
+  const dirty = initial
+    ? title.trim() !== initial.title ||
+      status !== initial.status ||
+      type !== initial.type ||
+      slug !== initial.slug ||
+      content.trim() !== initial.content.trim() ||
+      summary.trim() !== initial.summary ||
+      (type === "solution" &&
+        (project !== (initial.meta.project ?? "") ||
+          version !== (initial.meta.version ?? "") ||
+          phase !== (initial.meta.phase ?? ""))) ||
+      [...activeTags].sort().join(",") !==
+        [...initial.tagNames].sort().join(",")
+    : Boolean(
+        title ||
+        slug ||
+        content ||
+        summary ||
+        tagsInput ||
+        project ||
+        version ||
+        phase ||
+        type !== defaultType ||
+        status !== "draft",
+      );
 
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const selected = content.slice(start, end);
-    const inner = selected || item.placeholder || "";
-    const prefix =
-      item.block && start > 0 && content[start - 1] !== "\n" ? "\n" : "";
-    const insertion = `${prefix}${item.before}${inner}${item.after ?? ""}`;
-    const nextContent =
-      content.slice(0, start) + insertion + content.slice(end);
-
-    setContent(nextContent);
-
-    const cursorStart = start + prefix.length + item.before.length;
-    const cursorEnd = cursorStart + inner.length;
-    window.requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(cursorStart, cursorEnd);
-    });
-  }
-
-  function handleTextareaKeyDown(
-    event: React.KeyboardEvent<HTMLTextAreaElement>,
-  ) {
-    if (event.key === "Tab") {
+  useEffect(() => {
+    if (!dirty) return;
+    function preventLoss(event: BeforeUnloadEvent) {
       event.preventDefault();
-      const el = event.currentTarget;
-      const start = el.selectionStart;
-      const end = el.selectionEnd;
-      const next = `${content.slice(0, start)}  ${content.slice(end)}`;
-      setContent(next);
-      window.requestAnimationFrame(() => {
-        el.setSelectionRange(start + 2, start + 2);
-      });
+      event.returnValue = true;
     }
-  }
-
+    window.addEventListener("beforeunload", preventLoss);
+    return () => window.removeEventListener("beforeunload", preventLoss);
+  }, [dirty]);
   const publicHref =
-    initial && slug
-      ? `/${type === "solution" ? "solutions" : "articles"}/${slug}`
+    initial?.status === "published" && initial.slug
+      ? `/${initial.type === "solution" ? "solutions" : "articles"}/${initial.slug}`
       : null;
 
   return (
-    <div className="space-y-6">
+    <div className="bp-editor space-y-5">
       <form ref={formRef} action={formAction} className="space-y-5">
         {initial && <input type="hidden" name="id" value={initial.id} />}
         <input type="hidden" name="content" value={content} />
 
         {/* Sticky Top Action Bar */}
-        <div className="sticky top-[68px] z-20 rounded-[12px] border border-border bg-bg/95 px-5 py-3 shadow-xs backdrop-blur">
+        <div className="sm:sticky top-[72px] z-20 rounded-[8px] border border-border bg-bg/95 px-3 sm:px-5 py-3 shadow-xs backdrop-blur">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <Link
                 href="/admin/documents"
                 className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-bg px-2.5 text-[12.5px] text-muted transition-colors hover:border-control-3 hover:text-heading"
               >
-                ← 文档列表
+                <ArrowLeft size={14} /> <span className="sr-only sm:not-sr-only">文档列表</span>
               </Link>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -222,10 +170,18 @@ export function DocumentForm({
                     <span
                       className={[
                         "size-1.5 rounded-full",
-                        status === "published" ? "bg-emerald-500" : "bg-amber-500",
+                        status === "published"
+                          ? "bg-emerald-500"
+                          : "bg-amber-500",
                       ].join(" ")}
                     />
-                    {status === "published" ? "已发布" : "草稿"}
+                    {status === "published"
+                      ? initial?.status === "published"
+                        ? "已发布"
+                        : "待发布"
+                      : initial?.status === "published"
+                        ? "待撤回"
+                        : "草稿"}
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11.5px] tabular-nums text-muted">
@@ -236,13 +192,23 @@ export function DocumentForm({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              {state.saved && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
-                  已保存
-                </span>
-              )}
-
+            <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
+              <span
+                role="status"
+                className="inline-flex empty:hidden items-center gap-1.5 text-xs"
+              >
+                {pending ? null : dirty ? (
+                  <>
+                    <span className="size-1.5 rounded-full bg-amber-500" />
+                    未保存
+                  </>
+                ) : state.saved ? (
+                  <>
+                    <CheckCircle2 size={14} className="text-emerald-500" />
+                    已保存
+                  </>
+                ) : null}
+              </span>
               {publicHref && status === "published" && (
                 <Link
                   href={publicHref}
@@ -255,8 +221,14 @@ export function DocumentForm({
               <button
                 type="submit"
                 disabled={pending}
-                className="h-9 cursor-pointer rounded-[8px] bg-heading px-4 text-[13px] font-medium text-bg transition-opacity hover:opacity-88 disabled:cursor-not-allowed disabled:opacity-60"
+                title="保存（Ctrl / ⌘ + S）"
+                className="inline-flex items-center gap-2 h-9 cursor-pointer bp-primary rounded-[6px] px-3 sm:px-5 text-[13px] font-medium text-bg transition-opacity hover:opacity-88 disabled:cursor-not-allowed disabled:opacity-60"
               >
+                {pending ? (
+                  <LoaderCircle size={15} className="animate-spin" />
+                ) : (
+                  <Save size={15} />
+                )}{" "}
                 {pending ? "保存中…" : "保存"}
               </button>
             </div>
@@ -273,11 +245,11 @@ export function DocumentForm({
         )}
 
         {/* Main 2-Column Studio Grid */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_328px]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
           {/* Left: Writing Canvas */}
           <div className="min-w-0 space-y-5">
             {/* Title & Slug Card */}
-            <section className="space-y-4 rounded-[12px] border border-border bg-bg p-5">
+            <section className="space-y-4 rounded-[8px] border border-border bg-bg p-5">
               <label className="block">
                 <span className={labelClass}>标题</span>
                 <input
@@ -325,102 +297,12 @@ export function DocumentForm({
               </div>
             </section>
 
-            {/* Markdown Editor Card */}
-            <section className="overflow-hidden rounded-[12px] border border-border bg-bg">
-              {/* Editor Toolbar & Mode Tabs */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2/60 px-3 py-2">
-                <div
-                  className="flex flex-wrap items-center gap-0.5"
-                  role="toolbar"
-                  aria-label="Markdown 格式工具栏"
-                >
-                  {TOOLBAR_ITEMS.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      title={item.title}
-                      disabled={editorMode === "preview"}
-                      onClick={() => insertMarkdown(item)}
-                      className="h-7 cursor-pointer rounded-[6px] px-2 font-mono text-[11.5px] text-muted transition-colors hover:bg-bg hover:text-heading disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div
-                  className="inline-flex rounded-[7px] border border-border bg-surface-2 p-0.5 text-[12px]"
-                  role="tablist"
-                  aria-label="编辑器视图模式"
-                >
-                  {(
-                    [
-                      { value: "write", label: "编辑" },
-                      { value: "split", label: "分栏" },
-                      { value: "preview", label: "预览" },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.value}
-                      type="button"
-                      role="tab"
-                      aria-selected={editorMode === tab.value}
-                      onClick={() => setEditorMode(tab.value)}
-                      className={[
-                        "cursor-pointer rounded-[5px] px-2.5 py-1 transition-colors",
-                        editorMode === tab.value
-                          ? "bg-bg font-medium text-heading shadow-2xs"
-                          : "text-muted hover:text-fg",
-                      ].join(" ")}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Editor & Preview Body */}
-              <div
-                className={
-                  editorMode === "split"
-                    ? "grid grid-cols-1 divide-y divide-border xl:grid-cols-2 xl:divide-x xl:divide-y-0"
-                    : ""
-                }
-              >
-                {editorMode !== "preview" && (
-                  <div className="min-w-0">
-                    <textarea
-                      ref={textareaRef}
-                      value={content}
-                      onChange={(event) => setContent(event.target.value)}
-                      onKeyDown={handleTextareaKeyDown}
-                      spellCheck={false}
-                      aria-label="正文（Markdown）"
-                      placeholder="## 背景&#10;&#10;写下背景、目标、方案设计与关键取舍…"
-                      className="block min-h-[34rem] w-full resize-y bg-bg px-5 py-4 font-mono text-[13.5px] leading-[1.7] text-fg outline-none placeholder:text-muted"
-                    />
-                  </div>
-                )}
-
-                {editorMode !== "write" && (
-                  <div className="min-h-[34rem] min-w-0 overflow-y-auto bg-bg px-6 py-5 scroll-thin">
-                    <MarkdownPreview content={content} />
-                  </div>
-                )}
-              </div>
-
-              {/* Editor Status Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-2/40 px-4 py-2 text-[11.5px] text-muted">
-                <span>支持 GitHub Flavored Markdown（表格、代码围栏、任务列表）</span>
-                <span className="tabular-nums">Ctrl + S 快速提交</span>
-              </div>
-            </section>
+            <MarkdownEditor content={content} setContent={setContent} />
           </div>
-
           {/* Right: Structured Inspector Cards */}
           <aside className="space-y-4">
             {/* Publishing & Taxonomy Card */}
-            <section className="space-y-4 rounded-[12px] border border-border bg-bg p-5">
+            <section className="space-y-4 rounded-[8px] border border-border bg-bg p-5">
               <h2 className="border-b border-border pb-2.5 text-[14px] font-semibold text-heading">
                 发布与分类
               </h2>
@@ -500,7 +382,7 @@ export function DocumentForm({
                           className={[
                             "cursor-pointer rounded-full border px-2.5 py-0.5 text-[11.5px] transition-colors",
                             selected
-                              ? "border-heading bg-heading text-bg"
+                              ? "border-accent bg-accent/10 text-accent"
                               : "border-border bg-surface-2 text-fg hover:border-control-3 hover:text-heading",
                           ].join(" ")}
                         >
@@ -515,7 +397,7 @@ export function DocumentForm({
 
             {/* Solution Metadata Card */}
             {type === "solution" && (
-              <section className="space-y-4 rounded-[12px] border border-border bg-bg p-5">
+              <section className="space-y-4 rounded-[8px] border border-border bg-bg p-5">
                 <h2 className="border-b border-border pb-2.5 text-[14px] font-semibold text-heading">
                   技术方案元数据
                 </h2>
@@ -524,7 +406,8 @@ export function DocumentForm({
                   <span className={labelClass}>所属项目</span>
                   <input
                     name="project"
-                    defaultValue={initial?.meta.project ?? ""}
+                    value={project}
+                    onChange={(e) => setProject(e.target.value)}
                     maxLength={80}
                     placeholder="例如：支付中台"
                     className={inputClass}
@@ -535,7 +418,8 @@ export function DocumentForm({
                   <span className={labelClass}>版本号</span>
                   <input
                     name="version"
-                    defaultValue={initial?.meta.version ?? ""}
+                    value={version}
+                    onChange={(e) => setVersion(e.target.value)}
                     maxLength={40}
                     placeholder="例如：v2.0"
                     className={inputClass}
@@ -546,7 +430,8 @@ export function DocumentForm({
                   <span className={labelClass}>当前阶段</span>
                   <select
                     name="phase"
-                    defaultValue={initial?.meta.phase ?? ""}
+                    value={phase}
+                    onChange={(e) => setPhase(e.target.value)}
                     className={inputClass}
                   >
                     <option value="">未设置</option>
@@ -561,7 +446,7 @@ export function DocumentForm({
 
             {/* Document Record Info Card */}
             {initial && (
-              <section className="space-y-2.5 rounded-[12px] border border-border bg-bg p-5 text-[12.5px]">
+              <section className="space-y-2.5 rounded-[8px] border border-border bg-bg p-5 text-[12.5px]">
                 <h2 className="border-b border-border pb-2.5 text-[14px] font-semibold text-heading">
                   文档记录
                 </h2>
@@ -584,7 +469,9 @@ export function DocumentForm({
                 <div className="flex items-center justify-between text-muted">
                   <span>首次发布</span>
                   <span className="tabular-nums text-fg">
-                    {initial.publishedAt ? formatDate(initial.publishedAt) : "未发布"}
+                    {initial.publishedAt
+                      ? formatDate(initial.publishedAt)
+                      : "未发布"}
                   </span>
                 </div>
               </section>
@@ -595,28 +482,25 @@ export function DocumentForm({
 
       {/* Danger Zone Card (outside main form to avoid nested forms) */}
       {initial && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-red-500/25 bg-bg p-5">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-red-500/25 bg-bg p-5">
           <div>
             <h2 className="text-[14px] font-semibold text-heading">危险操作</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
               删除后文档及其标签关联将被永久移除，前台访问路径也会立即失效。
             </p>
           </div>
-          <form
-            action={deleteDocumentAction}
-            onSubmit={(event) => {
-              if (!window.confirm("确定删除这篇文档？此操作不可撤销。")) {
-                event.preventDefault();
-              }
-            }}
-          >
+          <form ref={deleteForm} action={deleteDocumentAction}>
             <input type="hidden" name="id" value={initial.id} />
-            <button
-              type="submit"
-              className="h-9 cursor-pointer rounded-[8px] border border-red-500/35 bg-red-500/10 px-3.5 text-[13px] font-medium text-red-600 transition-colors hover:bg-red-500/15 dark:text-red-400"
+            <DeleteConfirm
+              label="删除文档"
+              title="删除这篇文档？"
+              disabled={pending}
+              className="bp-button bp-danger-outline"
+              onConfirm={() => deleteForm.current?.requestSubmit()}
             >
-              删除文档
-            </button>
+              「{initial.title}」将被永久删除。
+              {dirty && "未保存的修改也将丢失。"}
+            </DeleteConfirm>
           </form>
         </section>
       )}

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DocumentForm } from "@/components/admin/document-form";
-import { getDocumentForAdmin, listTagsForAdmin } from "@/lib/admin";
+import { getDocumentForAdmin } from "@/lib/admin/documents";
+import { listTagsForAdmin } from "@/lib/admin/overview";
 
 export const metadata: Metadata = {
   title: "编辑文档",

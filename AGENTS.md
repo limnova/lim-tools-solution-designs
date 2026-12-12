@@ -16,7 +16,7 @@
 - 公开站点在 `app/(site)/`，写作后台在 `app/(admin)/`，登录在 `app/login/`。复用 `components/` 下的现有组件。优先使用服务端组件，将交互限制在必要的客户端边界。
 - 保留 `next.config.ts` 的 Cache Components、预取和 Turbopack CSS 配置。调整运行时渲染前核对 `instant = false` 与 `await io()` 的用途，尤其是鉴权与 Shiki 高亮。
 - 用 `auth.ts` 中的 Auth.js 配置鉴权。后台布局检查会话，每个修改数据的后台 Server Action 仍须独立调用 `requireAdmin()` 并校验输入。
-- 公开查询、搜索、标签和站点地图只允许展示 `published` 文档。公开读取沿用 `lib/docs.ts` 的缓存标签，后台读取沿用 `lib/admin.ts` 的非缓存查询。内容或标签变更后复用 `app/(admin)/admin/actions.ts` 的缓存失效逻辑，同时更新公开站点与后台。
+- 公开查询、搜索、标签和站点地图只允许展示 `published` 文档。公开读取沿用 `lib/docs.ts` 的缓存标签，后台读取沿用 `lib/admin/` 的非缓存查询。内容或标签变更后复用 `lib/admin/access.ts` 的缓存失效逻辑，同时更新公开站点与后台。
 - 数据库访问保留在服务端，应用数据模块导入 `server-only`。运行时用 `DATABASE_URL` 和 `db/pool.ts` 的共享连接池。SQL 使用参数绑定，事务保持简短，手动获取的连接在 `finally` 中释放。
 - 表结构以 `db/schema.ts` 为准。沿用 bigint identity 主键、带时区时间戳和外键索引。修改后执行 `pnpm db:generate`，审阅并保留 `drizzle/` 中的 SQL 和元数据。迁移优先使用 `DIRECT_URL`，在开发、CI 或发布步骤执行，禁止在请求中执行。
 

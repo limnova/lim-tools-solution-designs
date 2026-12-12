@@ -29,8 +29,8 @@ export default async function LoginPage({ searchParams }: Props) {
   if (session) redirect(target);
 
   return (
-    <div className="grid min-h-dvh place-items-center px-4 py-12">
-      <div className="w-full max-w-sm">
+    <div className="grid min-h-dvh place-items-center bg-surface-2 px-4 py-12">
+      <div className="w-full max-w-[420px] rounded-xl border border-border bg-bg p-8 shadow-sm sm:p-10">
         <Logo />
         <h1 className="mt-8 text-2xl font-semibold tracking-tight text-fg">
           登录写作后台

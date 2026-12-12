@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { DocumentsTable } from "@/components/admin/documents-table";
-import { listDocumentsForAdmin, listTagsForAdmin } from "@/lib/admin";
-
+import { listDocumentsForAdmin } from "@/lib/admin/documents";
+import { getAdminShellData, listTagsForAdmin } from "@/lib/admin/overview";
+import { parseFilters, type SearchParams } from "@/lib/admin/filters";
 export const metadata: Metadata = {
   title: "文档管理",
   robots: { index: false, follow: false },
@@ -9,31 +10,23 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-type Props = {
-  searchParams: Promise<{
-    type?: string;
-    status?: string;
-    phase?: string;
-    tag?: string;
-    q?: string;
-  }>;
-};
-
-export default async function AdminDocumentsPage({ searchParams }: Props) {
-  const [params, docs, tags] = await Promise.all([
-    searchParams,
-    listDocumentsForAdmin(),
+export default async function AdminDocumentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const filters = parseFilters(await searchParams);
+  const [result, tags, { counts }] = await Promise.all([
+    listDocumentsForAdmin(filters),
     listTagsForAdmin(),
+    getAdminShellData(),
   ]);
-
-  const filterKey = `${params.type ?? ""}|${params.status ?? ""}|${params.phase ?? ""}|${params.tag ?? ""}|${params.q ?? ""}`;
-
   return (
     <DocumentsTable
-      key={filterKey}
-      docs={docs}
-      allTags={tags.map((tag) => tag.name)}
-      initialFilters={params}
+      {...result}
+      filters={filters}
+      counts={counts}
+      allTags={tags.map((t) => t.name)}
     />
   );
 }

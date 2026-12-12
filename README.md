@@ -117,11 +117,12 @@ app/                  App Router 页面与路由
   api/                搜索与 Auth.js 路由
 components/
   site/               站点外壳、导航、大纲、文档列表
-  admin/              编辑器与预览
+  admin/              后台导航、文档表格与筛选、标签、编辑器与预览
   auth/               登录表单
 db/                   pool、Drizzle schema 与 client
 drizzle/              生成的 SQL 迁移
-lib/                  数据访问、Markdown、slug、导航类型
+lib/                  公开内容查询、Markdown、slug、导航类型
+  admin/              后台鉴权与缓存失效、查询、表单校验、文档和标签事务
 scripts/seed.ts       示例数据
 tests/                单元测试与 Playwright E2E
 auth.ts               Auth.js 配置

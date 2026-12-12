@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DocumentForm } from "@/components/admin/document-form";
-import { listTagsForAdmin } from "@/lib/admin";
+import { listTagsForAdmin } from "@/lib/admin/overview";
 import type { DocType } from "@/lib/navigation";
 
 export const metadata: Metadata = {
