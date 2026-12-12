@@ -4,6 +4,7 @@ import {
   customType,
   bigint,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -24,8 +25,8 @@ export const documentStatus = pgEnum("document_status", ["draft", "published"]);
 export const documentSite = pgEnum("document_site", ["personal", "company"]);
 
 export type DocumentMeta = {
-  /** Solution-only fields. */
   project?: string;
+  /** Solution-only fields. */
   version?: string;
   phase?: string;
   author?: string;
@@ -41,6 +42,7 @@ export const documents = pgTable(
     solutionId: bigint("solution_id", { mode: "number" })
       .references((): AnyPgColumn => documents.id, { onDelete: "set null" }),
     type: documentType("type").notNull(),
+    sortOrder: integer("sort_order"),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     summary: text("summary").notNull().default(""),
@@ -162,6 +164,7 @@ export const activity = pgTable("document_activity", {
 export type EditorFields = Pick<Document, "site" | "type" | "slug" | "title" | "summary" | "content" | "status"> & {
   tags: string;
   solutionId?: number | null;
+  sortOrder?: string;
   project: string;
   version: string;
   phase: string;

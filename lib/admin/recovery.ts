@@ -26,6 +26,7 @@ export async function archiveVersions(tx: Transaction, rows: Document[]) {
     fields: {
       site: row.site, type: row.type, title: row.title, slug: row.slug,
       solutionId: row.solutionId,
+      sortOrder: row.sortOrder?.toString() ?? "",
       status: row.status, content: row.content, summary: row.summary,
       tags: names.get(row.id)?.join(", ") ?? "",
       project: row.meta.project ?? "", version: row.meta.version ?? "", phase: row.meta.phase ?? "",
@@ -37,7 +38,10 @@ export async function loadEditor(documentId: number | null, params: SearchParams
   await requireAdmin();
   const copy = Number(params.copy);
   const version = Number(params.revision);
-  const [solutions, history, copies, versions] = await Promise.all([
+  const projectName = sql<string>`${documents.meta}->>'project'`;
+  const [projects, solutions, history, copies, versions] = await Promise.all([
+    db.selectDistinct({ name: projectName, site: documents.site }).from(documents)
+      .where(and(isNull(documents.deletedAt), sql`${projectName} <> ''`)),
     db.select({ id: documents.id, title: documents.title, site: documents.site, status: documents.status })
       .from(documents).where(and(eq(documents.type, "solution"), isNull(documents.deletedAt)))
       .orderBy(documents.title),
@@ -55,6 +59,7 @@ export async function loadEditor(documentId: number | null, params: SearchParams
   const fields: EditorFields | undefined = copies[0]?.fields ?? versions[0]?.fields;
   return {
     token: copies[0]?.token ?? randomUUID(),
+    projects,
     solutions: solutions.filter((solution) => solution.id !== documentId),
     fields,
     history: history.map(({ id, title, savedAt }) => ({ id, title, savedAt: savedAt.toISOString() })),

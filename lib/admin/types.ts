@@ -8,6 +8,7 @@ export type AdminDocumentSummary = AdminQuickDoc & {
 };
 export type AdminDocument = {
   solutionId: number | null;
+  sortOrder: number | null;
   site: Site;
   id: number;
   type: DocType;

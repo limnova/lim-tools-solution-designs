@@ -38,7 +38,7 @@ export async function DocDetail({
 
   const solutionFacts =
     doc.type === "solution"
-      ? [doc.meta.project, doc.meta.version, doc.meta.phase].filter(
+      ? [doc.meta.version, doc.meta.phase].filter(
           (value): value is string => Boolean(value),
         )
       : [];
@@ -78,6 +78,10 @@ export async function DocDetail({
             </span>
           ))}
 
+          {doc.meta.project && (
+            <Link href={"/projects?name=" + encodeURIComponent(doc.meta.project)}
+              className="text-accent hover:underline">{doc.meta.project}</Link>
+          )}
           {solutionFacts.map((fact, index) => (
             <span key={`${fact}-${index}`} className="inline-flex items-center gap-2">
               <span aria-hidden="true" className="text-control-3">

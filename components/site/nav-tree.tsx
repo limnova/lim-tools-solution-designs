@@ -87,6 +87,7 @@ export function NavTree({ nav }: { nav: Navigation }) {
 
       <div className="mt-5">
         <p className={groupLabel}>索引</p>
+        <SectionLink href="/projects" label="项目目录" pathname={pathname} />
         <Link
           href="/tags"
           aria-current={isActive(pathname, "/tags") ? "page" : undefined}

@@ -2,7 +2,7 @@
 
 技术方案与文章的知识库。版式参考 [Base UI](https://base-ui.com) 文档：顶部栏、左侧分组导航、中间阅读列、右侧页内大纲。
 
-> 个人站和公司站均公开阅读，发布内容不限主题。管理员在同一后台独立选择站点和内容类型。具体规划见[双站方案与后台待办](docs/sites.md)。
+> 个人站和公司站均公开阅读，发布内容不限主题。管理员在同一后台独立选择站点和内容类型。详见[双站方案与后台操作指南](docs/sites.md)。
 
 ## 功能
 
@@ -11,7 +11,9 @@
 - Markdown + GFM，Shiki 代码高亮，代码块一键复制
 - 中文友好搜索（`⌘K` / `Ctrl+K` 弹层，以及 `/search` 页面）
 - 标签聚合页
-- 写作后台：新建、编辑、草稿/发布、删除、标签自动创建
+- 写作后台支持自动保存、历史版本、回收站、发布复核、操作记录和标签管理
+- 需求说明模板、站内方案关联、项目目录、手动排序和失效链接检查
+- Markdown 导入、按站点导出 ZIP、图片与附件管理，详见[操作说明](docs/sites.md)
 - 移动端抽屉导航
 - Vitest 单元测试 + Playwright 端到端测试 + GitHub Actions
 
@@ -73,12 +75,17 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 | `/articles` | 文章列表 |
 | `/articles/[slug]` | 文章详情 |
 | `/tags` | 标签列表 |
+| `/projects` | 本站项目目录，支持按项目名筛选 |
 | `/tags/[slug]` | 按标签聚合 |
 | `/search` | 搜索结果 |
 | `/login` | 作者登录 |
 | `/admin` | 两站汇总工作台 |
 | `/admin/documents` | 文档列表，可用 `?site=personal` 或 `?site=company` 筛选 |
 | `/admin/tags` | 共享标签管理 |
+| `/admin/recovery` | 自动保存和回收站 |
+| `/admin/activity` | 操作记录 |
+| `/admin/library` | 导入导出与附件库 |
+| `/admin/catalog` | 项目目录和失效链接 |
 | `/admin/documents/new` | 新建文档 |
 | `/admin/documents/[id]` | 编辑文档 |
 | `/api/search` | 搜索接口 |
@@ -99,7 +106,9 @@ WHERE status = 'paid';
 
 ## 数据模型
 
-- `documents`：标题、slug、摘要、Markdown 正文、类型（solution/article）、状态（draft/published）、发布时间、`meta` jsonb（技术方案的项目 / 版本 / 阶段 / 作者）
+- `documents` 保存站点、标题、路径、正文、类型、状态、排序、关联方案、回收时间和项目元数据
+- `working_copies` 和 `document_revisions` 分别保存工作副本和历史版本，`document_activity` 保存操作记录
+- `assets` 和 `document_assets` 保存附件数据及其文档引用
 - `tags`：标签名与 slug
 - `document_tags`：文档与标签的多对多关系
 

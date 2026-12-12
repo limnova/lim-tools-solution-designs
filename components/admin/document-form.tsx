@@ -7,7 +7,7 @@ import type { loadEditor } from "@/lib/admin/recovery";
 
 import { ArrowLeft, CheckCircle2, LoaderCircle, Save } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   createDocumentAction,
   deleteDocumentAction,
@@ -70,6 +70,8 @@ export function DocumentForm({
     initial?.status ?? "draft",
   );
   const [project, setProject] = useState(recovered?.project ?? initial?.meta.project ?? "");
+  const projectListId = useId();
+  const [sortOrder, setSortOrder] = useState(recovered?.sortOrder ?? initial?.sortOrder?.toString() ?? "");
   const [version, setVersion] = useState(recovered?.version ?? initial?.meta.version ?? "");
   const [phase, setPhase] = useState(recovered?.phase ?? initial?.meta.phase ?? "");
   const [solutionId, setSolutionId] = useState(
@@ -127,9 +129,10 @@ export function DocumentForm({
       slug !== initial.slug ||
       content.trim() !== initial.content.trim() ||
       summary.trim() !== initial.summary ||
+      project.trim() !== (initial.meta.project ?? "") ||
+      sortOrder !== (initial.sortOrder?.toString() ?? "") ||
       (type === "solution" &&
-        (project !== (initial.meta.project ?? "") ||
-          version !== (initial.meta.version ?? "") ||
+        (version !== (initial.meta.version ?? "") ||
           phase !== (initial.meta.phase ?? ""))) ||
       [...activeTags].sort().join(",") !==
         [...initial.tagNames].sort().join(",")
@@ -140,6 +143,7 @@ export function DocumentForm({
         summary ||
         tagsInput ||
         project ||
+        sortOrder ||
         version ||
         phase ||
         type !== defaultType ||
@@ -149,7 +153,7 @@ export function DocumentForm({
       );
 
   const autosave = useAutosave(token, initial?.id ?? null, dirty, pending, {
-    title, slug, summary, type, site, content, tags: tagsInput, status, project, version, phase, solutionId,
+    title, slug, summary, type, site, content, tags: tagsInput, status, project, version, phase, solutionId, sortOrder,
   });
 
   useEffect(() => {
@@ -500,25 +504,41 @@ export function DocumentForm({
               </div>
             </section>
 
-            {/* Solution Metadata Card */}
-            {type === "solution" && (
               <section className="space-y-4 rounded-[8px] border border-border bg-bg p-5">
                 <h2 className="border-b border-border pb-2.5 text-[14px] font-semibold text-heading">
-                  技术方案元数据
+                  项目与排序
                 </h2>
 
                 <label className="block">
                   <span className={labelClass}>所属项目</span>
                   <input
                     name="project"
+                    list={projectListId}
                     value={project}
                     onChange={(e) => setProject(e.target.value)}
                     maxLength={80}
                     placeholder="例如：支付中台"
                     className={inputClass}
                   />
+                  <datalist id={projectListId}>
+                    {editor.projects.filter((row) => row.site === site).map((row) => (
+                      <option key={row.name} value={row.name} />
+                    ))}
+                  </datalist>
                 </label>
 
+                <label className="block">
+                  <span className={labelClass}>站内排序</span>
+                  <input type="number" name="sortOrder" min={1} max={999999} step={1}
+                    className={inputClass} placeholder="默认按发布时间"
+                    value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />
+                  <span className="mt-1 block text-xs text-muted">数字越小越靠前，留空排在手动排序之后。</span>
+                </label>
+              </section>
+
+            {type === "solution" && (
+              <section className="space-y-4 rounded-[8px] border border-border bg-bg p-5">
+                <h2 className="border-b border-border pb-2.5 text-[14px] font-semibold text-heading">技术方案元数据</h2>
                 <label className="block">
                   <span className={labelClass}>版本号</span>
                   <input

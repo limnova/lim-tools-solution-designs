@@ -97,6 +97,7 @@ export async function saveDocument(data: DocumentInput, id: number | undefined, 
     const values = {
       site: data.site,
       solutionId: data.solutionId,
+      sortOrder: data.sortOrder,
       type,
       slug,
       title,

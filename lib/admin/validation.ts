@@ -12,6 +12,7 @@ export const slugRule = z
 
 const documentSchema = z.object({
   solutionId: z.coerce.number().int().positive().nullable(),
+  sortOrder: z.coerce.number().int().min(1).max(999999).nullable(),
   site: z.enum(SITE_IDS, { error: "请选择有效的发布站点。" }),
   type: z.enum(["solution", "article"]),
   title: z.string().trim().min(1, "标题不能为空。").max(200, "标题太长。"),
@@ -50,6 +51,7 @@ export function firstIssue(
 export function parseDocumentForm(formData: FormData) {
   return documentSchema.safeParse({
     solutionId: formData.get("solutionId") || null,
+    sortOrder: formData.get("sortOrder") || null,
     site: formData.get("site"),
     type: formData.get("type"),
     title: formData.get("title"),
@@ -70,7 +72,10 @@ export function buildMeta(
   data: { project: string; version: string; phase: string },
 ): DocumentMeta {
   if (type !== "solution") {
-    return previous.author ? { author: previous.author } : {};
+    return {
+      ...(previous.author ? { author: previous.author } : {}),
+      ...(data.project ? { project: data.project } : {}),
+    };
   }
 
   return {
@@ -93,6 +98,7 @@ export const workingCopySchema = z.object({
   documentId: z.number().int().positive().nullable(),
   fields: z.object({
     solutionId: z.number().int().positive().nullable().optional(),
+    sortOrder: z.string().max(16).optional(),
     site: documentSchema.shape.site,
     type: documentSchema.shape.type,
     status: statusSchema,

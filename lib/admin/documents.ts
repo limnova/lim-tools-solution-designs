@@ -113,6 +113,7 @@ export async function getDocumentForAdmin(
   return {
     id: row.id,
     solutionId: row.solutionId,
+    sortOrder: row.sortOrder,
     site: row.site,
     type: row.type,
     title: row.title,

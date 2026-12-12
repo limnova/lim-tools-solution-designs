@@ -6,6 +6,7 @@ export type NavDocument = {
   type: DocType;
   tag?: string | null;
   summary?: string;
+  project?: string;
 };
 
 export type NavTag = {

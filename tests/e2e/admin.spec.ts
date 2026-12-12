@@ -305,6 +305,43 @@ test("Markdown import and export preserve assets and public access follows publi
   expect((await request.get(path)).status()).toBe(404);
 });
 
+test("project order is site scoped and the link checker follows address changes", async ({ page }) => {
+  await login(page);
+  const stamp = Date.now();
+  const project = "专题" + stamp;
+  const slug = "catalog-" + stamp;
+  const editor = page.getByRole("textbox", { name: "正文（Markdown）" });
+  const save = page.getByRole("button", { name: "保存", exact: true });
+  await page.goto("/admin/documents/new?type=article");
+  await page.fill('input[name="title"]', project);
+  await page.fill('input[name="slug"]', slug);
+  await page.fill('input[name="project"]', project);
+  await page.fill('input[name="sortOrder"]', "1");
+  await editor.fill("[自引用](/articles/" + slug + ")");
+  await page.selectOption('select[name="status"]', "published");
+  await save.click();
+  await confirmPublication(page);
+  await page.waitForURL(/\/admin\/documents\/\d+$/);
+  const edit = page.url();
+  const reader = await page.context().newPage();
+  await reader.goto("/articles");
+  await expect(reader.locator("main li").first()).toContainText(project);
+  await reader.goto("/projects?name=" + encodeURIComponent(project));
+  await expect(reader.locator("main li")).toContainText(project);
+  await reader.goto(siteOrigins.company + "/projects");
+  await expect(reader.locator("main")).not.toContainText(project);
+  await page.locator('input[name="slug"]:visible').fill(slug + "-new");
+  await save.click();
+  await confirmPublication(page);
+  await expect(page.getByText("已保存", { exact: true })).toBeVisible();
+  await page.goto("/admin/catalog");
+  await expect(page.getByText("建议改为 " + siteOrigins.personal + "/articles/" + slug + "-new")).toBeVisible();
+  await page.goto(edit);
+  await page.getByRole("button", { name: "删除文档" }).click();
+  await confirmDelete(page);
+  await page.waitForURL("**/admin");
+});
+
 test("admin pages redirect anonymous visitors to login", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login\?callbackUrl=(%2F|\/)admin/);

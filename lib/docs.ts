@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import type { Site } from "./sites";
@@ -39,6 +39,7 @@ export type DocumentRecord = {
 };
 
 type PublishedRow = {
+  project?: string | null;
   id: number;
   type: DocType;
   slug: string;
@@ -55,6 +56,7 @@ function toNavDocument(row: PublishedRow, tag?: string | null): NavDocument {
     type: row.type,
     summary: row.summary,
     tag: tag ?? null,
+    project: row.project || undefined,
   };
 }
 
@@ -91,6 +93,7 @@ function publishedOn(site: Site) {
 async function publishedRows(site: Site): Promise<PublishedRow[]> {
   return db
     .select({
+      project: sql<string | null>`${documents.meta}->>'project'`,
       id: documents.id,
       type: documents.type,
       slug: documents.slug,
@@ -101,7 +104,7 @@ async function publishedRows(site: Site): Promise<PublishedRow[]> {
     })
     .from(documents)
     .where(publishedOn(site))
-    .orderBy(desc(documents.publishedAt), desc(documents.createdAt));
+    .orderBy(documents.sortOrder, desc(documents.publishedAt), desc(documents.createdAt), desc(documents.id));
 }
 
 async function tagCounts(site: Site): Promise<NavTag[]> {
@@ -239,7 +242,7 @@ export async function getTagPage(site: Site, tagSlug: string): Promise<{
     .innerJoin(documentTags, eq(documentTags.documentId, documents.id))
     .innerJoin(tags, eq(tags.id, documentTags.tagId))
     .where(and(eq(tags.slug, tagSlug), publishedOn(site)))
-    .orderBy(desc(documents.publishedAt), desc(documents.createdAt));
+    .orderBy(documents.sortOrder, desc(documents.publishedAt), desc(documents.createdAt), desc(documents.id));
 
   if (!rows.length) return null;
   const tagMap = await tagsForDocuments(rows.map((row) => row.id));

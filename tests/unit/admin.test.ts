@@ -78,13 +78,13 @@ describe("admin writes", () => {
     form.delete("site");
     expect(parseDocumentForm(form).success).toBe(false);
   });
-  it("removes solution metadata when converting to an article", () => {
+  it("keeps the selected project and author when converting to an article", () => {
     expect(
       buildMeta(
         "article",
-        { author: "A", project: "old" },
+        { author: "A", project: "old", version: "v0", phase: "评审中" },
         { project: "X", phase: "草稿", version: "v1" },
       ),
-    ).toEqual({ author: "A" });
+    ).toEqual({ author: "A", project: "X" });
   });
 });

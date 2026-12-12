@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   return [
+    { url: `${baseUrl}/projects`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${baseUrl}/solutions`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${baseUrl}/articles`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${baseUrl}/tags`, changeFrequency: "weekly", priority: 0.6 },
