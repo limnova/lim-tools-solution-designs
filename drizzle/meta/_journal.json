@@ -36,6 +36,13 @@
       "when": 1797074886331,
       "tag": "0004_solution_links",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797075301741,
+      "tag": "0005_document_assets",
+      "breakpoints": true
     }
   ]
 }

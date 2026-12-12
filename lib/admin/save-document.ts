@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { documents, documentTags, tags, workingCopies } from "@/db/schema";
 import { archiveVersions } from "./recovery";
 import { logSave } from "./activity";
+import { documentAssets } from "@/db/schema";
+import { assetKeys } from "./asset-links";
 import { slugifyTitle } from "@/lib/slug";
 import { buildMeta, type DocumentInput } from "./validation";
 
@@ -68,6 +70,7 @@ async function replaceTags(
 }
 
 export async function saveDocument(data: DocumentInput, id: number | undefined, token: string, base?: string) {
+  const keys = assetKeys(data.content);
   return db.transaction(async (tx) => {
     const previous = id
       ? (
@@ -118,6 +121,9 @@ export async function saveDocument(data: DocumentInput, id: number | undefined, 
           .returning();
     if (!row) return { error: `目标站点已使用路径「${slug}」。` } as const;
     await replaceTags(tx, row.id, data.tags);
+    await tx.delete(documentAssets).where(eq(documentAssets.documentId, row.id));
+    if (keys.length) await tx.insert(documentAssets)
+      .values(keys.map((assetKey) => ({ documentId: row.id, assetKey })));
     await logSave(tx, row, previous);
     await tx.delete(workingCopies).where(and(
       eq(workingCopies.token, token),

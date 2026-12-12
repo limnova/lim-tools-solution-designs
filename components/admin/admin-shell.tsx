@@ -13,6 +13,7 @@ import {
   FilePenLine,
   History,
   ScrollText,
+  Paperclip,
   Tags,
   PanelLeftClose,
   PanelLeftOpen,
@@ -60,6 +61,7 @@ const sections = [
       },
       { label: "恢复中心", href: "/admin/recovery", icon: History },
       { label: "操作记录", href: "/admin/activity", icon: ScrollText },
+      { label: "导入与附件", href: "/admin/library", icon: Paperclip },
     ],
   },
   {
@@ -81,6 +83,7 @@ function useSection() {
   const group = sections[1].links;
   if (path === "/admin/recovery") return group[4];
   if (path === "/admin/activity") return group[5];
+  if (path === "/admin/library") return group[6];
   if (path === "/admin/documents") {
     if (params.get("type") === "solution") return group[1];
     if (params.get("type") === "article") return group[2];

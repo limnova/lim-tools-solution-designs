@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  customType,
   bigint,
   index,
   jsonb,
@@ -119,6 +120,26 @@ export const documentTagsRelations = relations(documentTags, ({ one }) => ({
 export type Document = typeof documents.$inferSelect;
 export type NewDocument = typeof documents.$inferInsert;
 export type Tag = typeof tags.$inferSelect;
+
+const binary = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+export const assets = pgTable("assets", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  key: uuid("key").notNull().unique().defaultRandom(),
+  name: text("name").notNull(),
+  mime: text("mime").notNull(),
+  data: binary("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const documentAssets = pgTable("document_assets", {
+  documentId: bigint("document_id", { mode: "number" }).notNull()
+    .references(() => documents.id, { onDelete: "cascade" }),
+  assetKey: uuid("asset_key").notNull().references(() => assets.key, { onDelete: "restrict" }),
+}, (table) => [
+  primaryKey({ columns: [table.documentId, table.assetKey] }),
+  index("document_assets_key_idx").on(table.assetKey),
+]);
 
 export const activityType = pgEnum("activity_type", [
   "create", "edit", "publish", "withdraw", "move", "trash", "restore", "purge",

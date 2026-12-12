@@ -22,6 +22,8 @@ import { slugifyTitle } from "@/lib/slug";
 import { MarkdownEditor } from "./markdown-editor";
 import { parseTagNames } from "@/lib/admin/tags";
 import { appendRequirement } from "@/lib/admin/templates";
+import { AssetUpload } from "./asset-upload";
+import { insertAsset } from "@/lib/admin/asset-links";
 const initialState: DocumentFormState = {};
 
 const inputClass =
@@ -352,6 +354,9 @@ export function DocumentForm({
               <button type="button" className="bp-button" onClick={() => setContent(appendRequirement)}>
                 {content ? "在文末追加需求模板" : "插入需求模板"}
               </button>
+              <AssetUpload label="上传并插入附件" onUpload={(asset) => {
+                setContent((text) => (text ? text + "\n\n" : "") + insertAsset(asset));
+              }} />
             </div>
             <MarkdownEditor content={content} setContent={setContent} />
           </div>

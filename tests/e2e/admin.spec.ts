@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { siteOrigins } from "../../lib/sites";
+import { strFromU8, unzipSync } from "fflate";
 
 const email = process.env.ADMIN_EMAIL ?? "admin@blueprint.local";
 const password = process.env.ADMIN_PASSWORD ?? "blueprint-admin";
@@ -259,6 +260,49 @@ test("requirements preserve existing text and only link to the selected site's s
   await page.getByRole("button", { name: "删除文档" }).click();
   await confirmDelete(page);
   await page.waitForURL("**/admin");
+});
+
+test("Markdown import and export preserve assets and public access follows publication", async ({ page, request }) => {
+  expect((await request.get("/api/admin/export?site=personal")).status()).toBe(401);
+  await login(page);
+  await page.goto("/admin/library");
+  const title = "import-" + Date.now();
+  await page.getByLabel("选择 Markdown 文件").setInputFiles({
+    name: "demo.md", mimeType: "text/markdown",
+    buffer: Buffer.from("# " + title + "\n\n![样图](picture.png)"),
+  });
+  await expect(page.getByLabel("标题", { exact: true })).toHaveValue(title);
+  const slug = page.getByLabel("访问路径", { exact: true });
+  await slug.fill("payment-platform");
+  await expect(page.getByRole("button", { name: "导入为草稿" })).toBeDisabled();
+  await slug.fill(title);
+  await page.getByLabel("替换图片").setInputFiles({
+    name: "picture.png", mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL9sAAAAASUVORK5CYII=", "base64"),
+  });
+  await page.getByRole("button", { name: "预览图片" }).click();
+  const path = (await page.getByAltText("导入图片预览").getAttribute("src"))!;
+  expect(path.startsWith("/api/assets/")).toBe(true);
+  await page.getByRole("button", { name: "导入为草稿" }).click();
+  await page.waitForURL(/\/admin\/documents\/\d+$/);
+  await expect(page.locator('select[name="status"]')).toHaveValue("draft");
+  expect((await request.get(path)).status()).toBe(404);
+  const archive = await page.request.get("/api/admin/export?site=personal");
+  const files = unzipSync(await archive.body());
+  const markdown = strFromU8(files["article/" + title + ".md"]);
+  expect(markdown).toContain("../assets/");
+  expect(Object.keys(files).some((name) => name.startsWith("assets/") && markdown.includes(name))).toBeTruthy();
+  expect(strFromU8(files["manifest.json"])).not.toContain("event-driven-orders");
+  await page.selectOption('select[name="status"]', "published");
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await confirmPublication(page);
+  await expect(page.getByText("已保存", { exact: true })).toBeVisible();
+  expect((await request.get(path)).status()).toBe(200);
+  expect((await request.get(path, { headers: { host: new URL(siteOrigins.company).host } })).status()).toBe(404);
+  await page.getByRole("button", { name: "删除文档" }).click();
+  await confirmDelete(page);
+  await page.waitForURL("**/admin");
+  expect((await request.get(path)).status()).toBe(404);
 });
 
 test("admin pages redirect anonymous visitors to login", async ({ page }) => {
