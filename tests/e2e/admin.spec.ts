@@ -232,6 +232,35 @@ test("working copies, revisions and trash preserve content without publishing it
   await expect(item).toHaveCount(0);
 });
 
+test("requirements preserve existing text and only link to the selected site's solutions", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/documents/new?site=personal&type=article");
+  const body = page.getByRole("textbox", { name: "正文（Markdown）" });
+  const slug = "req-" + Date.now();
+  await page.fill('input[name="title"]', slug);
+  await page.fill('input[name="slug"]', slug);
+  await body.fill("已有分析");
+  await page.getByRole("button", { name: "在文末追加需求模板" }).click();
+  await expect(body).toHaveValue(/^已有分析[\s\S]+## 验收条件/);
+  const target = page.getByRole("combobox", { name: "关联技术方案" });
+  await target.selectOption({ label: "支付平台重构" });
+  await page.getByRole("combobox", { name: "发布站点" }).selectOption("company");
+  await expect(target).toHaveValue("");
+  await expect(target).not.toContainText("支付平台重构");
+  await target.selectOption({ label: "订单事件化改造" });
+  await page.selectOption('select[name="status"]', "published");
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await confirmPublication(page);
+  await page.waitForURL(/\/admin\/documents\/\d+$/);
+  const reader = await page.context().newPage();
+  await reader.goto(siteOrigins.company + "/articles/" + slug);
+  await expect(reader.locator("main header").getByRole("link", { name: "订单事件化改造" }))
+    .toHaveAttribute("href", "/solutions/event-driven-orders");
+  await page.getByRole("button", { name: "删除文档" }).click();
+  await confirmDelete(page);
+  await page.waitForURL("**/admin");
+});
+
 test("admin pages redirect anonymous visitors to login", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login\?callbackUrl=(%2F|\/)admin/);

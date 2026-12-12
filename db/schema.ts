@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   index,
   jsonb,
@@ -36,6 +37,8 @@ export const documents = pgTable(
       .primaryKey()
       .generatedAlwaysAsIdentity(),
     site: documentSite("site").notNull().default("personal"),
+    solutionId: bigint("solution_id", { mode: "number" })
+      .references((): AnyPgColumn => documents.id, { onDelete: "set null" }),
     type: documentType("type").notNull(),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
@@ -55,6 +58,7 @@ export const documents = pgTable(
   (table) => [
     uniqueIndex("documents_site_slug_key").on(table.site, table.slug),
     index("documents_deleted_at_idx").on(table.deletedAt),
+    index("documents_solution_idx").on(table.solutionId),
     index("documents_site_status_type_published_idx").on(
       table.site,
       table.status,
@@ -136,6 +140,7 @@ export const activity = pgTable("document_activity", {
 // Working copies may be incomplete. They never participate in publication queries.
 export type EditorFields = Pick<Document, "site" | "type" | "slug" | "title" | "summary" | "content" | "status"> & {
   tags: string;
+  solutionId?: number | null;
   project: string;
   version: string;
   phase: string;

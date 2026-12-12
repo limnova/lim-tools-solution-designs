@@ -25,6 +25,7 @@ export type DocumentTagRef = {
 };
 
 export type DocumentRecord = {
+  solution: { slug: string; title: string } | null;
   id: number;
   type: DocType;
   slug: string;
@@ -177,9 +178,15 @@ export async function getDocument(
 
   if (!row) return null;
 
-  const tagMap = await tagsForDocuments([row.id]);
+  const [tagMap, related] = await Promise.all([
+    tagsForDocuments([row.id]),
+    row.solutionId ? db.select({ slug: documents.slug, title: documents.title })
+      .from(documents).where(and(eq(documents.id, row.solutionId),
+        eq(documents.type, "solution"), publishedOn(site))) : [],
+  ]);
 
   return {
+    solution: related[0] ?? null,
     id: row.id,
     type: row.type,
     slug: row.slug,

@@ -81,11 +81,19 @@ export async function saveDocument(data: DocumentInput, id: number | undefined, 
     if (id && !previous) return { error: "文档不存在。" } as const;
     if (previous && previous.updatedAt.toISOString() !== base)
       return { error: "文档已在其他窗口更新。请刷新并从自动保存中恢复修改。" } as const;
+    if (data.solutionId !== null) {
+      const [solution] = await tx.select({ id: documents.id }).from(documents)
+        .where(and(eq(documents.id, data.solutionId), eq(documents.type, "solution"),
+          eq(documents.site, data.site), isNull(documents.deletedAt)));
+      if (!solution || solution.id === id)
+        return { error: "请选择本站其他有效的技术方案，或解除关联。" } as const;
+    }
     if (previous) await archiveVersions(tx, [previous]);
     const { type, slug, title, summary, content, status } = data;
     const now = new Date();
     const values = {
       site: data.site,
+      solutionId: data.solutionId,
       type,
       slug,
       title,

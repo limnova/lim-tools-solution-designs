@@ -11,6 +11,7 @@ export const slugRule = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "slug 只能包含小写字母、数字和连字符。");
 
 const documentSchema = z.object({
+  solutionId: z.coerce.number().int().positive().nullable(),
   site: z.enum(SITE_IDS, { error: "请选择有效的发布站点。" }),
   type: z.enum(["solution", "article"]),
   title: z.string().trim().min(1, "标题不能为空。").max(200, "标题太长。"),
@@ -48,6 +49,7 @@ export function firstIssue(
 
 export function parseDocumentForm(formData: FormData) {
   return documentSchema.safeParse({
+    solutionId: formData.get("solutionId") || null,
     site: formData.get("site"),
     type: formData.get("type"),
     title: formData.get("title"),
@@ -90,6 +92,7 @@ export const workingCopySchema = z.object({
   token: z.uuid(),
   documentId: z.number().int().positive().nullable(),
   fields: z.object({
+    solutionId: z.number().int().positive().nullable().optional(),
     site: documentSchema.shape.site,
     type: documentSchema.shape.type,
     status: statusSchema,

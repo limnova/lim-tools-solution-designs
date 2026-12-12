@@ -106,6 +106,11 @@ export async function DocDetail({
             <span>约 {minutes} 分钟</span>
           </span>
         </div>
+        {doc.solution && (
+          <p className="mt-3 text-sm text-muted">
+            关联方案 · <Link className="text-accent hover:underline" href={`/solutions/${doc.solution.slug}`}>{doc.solution.title}</Link>
+          </p>
+        )}
       </header>
 
       <Markdown content={doc.content} />

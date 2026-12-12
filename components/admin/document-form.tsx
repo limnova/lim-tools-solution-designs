@@ -21,6 +21,7 @@ import { SITE_IDS, siteNames, siteOrigins, publicDocumentUrl, type Site } from "
 import { slugifyTitle } from "@/lib/slug";
 import { MarkdownEditor } from "./markdown-editor";
 import { parseTagNames } from "@/lib/admin/tags";
+import { appendRequirement } from "@/lib/admin/templates";
 const initialState: DocumentFormState = {};
 
 const inputClass =
@@ -69,6 +70,10 @@ export function DocumentForm({
   const [project, setProject] = useState(recovered?.project ?? initial?.meta.project ?? "");
   const [version, setVersion] = useState(recovered?.version ?? initial?.meta.version ?? "");
   const [phase, setPhase] = useState(recovered?.phase ?? initial?.meta.phase ?? "");
+  const [solutionId, setSolutionId] = useState(
+    recovered ? recovered.solutionId ?? null : initial?.solutionId ?? null,
+  );
+  const solutions = editor.solutions.filter((solution) => solution.site === site);
 
   const stats = useMemo(() => {
     const trimmed = content.trim();
@@ -114,6 +119,7 @@ export function DocumentForm({
   const dirty = initial
     ? title.trim() !== initial.title ||
       site !== initial.site ||
+      solutionId !== initial.solutionId ||
       status !== initial.status ||
       type !== initial.type ||
       slug !== initial.slug ||
@@ -136,11 +142,12 @@ export function DocumentForm({
         phase ||
         type !== defaultType ||
         site !== defaultSite ||
+        solutionId ||
         status !== "draft",
       );
 
   const autosave = useAutosave(token, initial?.id ?? null, dirty, pending, {
-    title, slug, summary, type, site, content, tags: tagsInput, status, project, version, phase,
+    title, slug, summary, type, site, content, tags: tagsInput, status, project, version, phase, solutionId,
   });
 
   useEffect(() => {
@@ -341,6 +348,11 @@ export function DocumentForm({
               </div>
             </section>
 
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" className="bp-button" onClick={() => setContent(appendRequirement)}>
+                {content ? "在文末追加需求模板" : "插入需求模板"}
+              </button>
+            </div>
             <MarkdownEditor content={content} setContent={setContent} />
           </div>
           {/* Right: Structured Inspector Cards */}
@@ -357,7 +369,10 @@ export function DocumentForm({
                   <select
                     name="site"
                     value={site}
-                    onChange={(event) => setSite(event.target.value as Site)}
+                    onChange={(event) => {
+                      setSite(event.target.value as Site);
+                      setSolutionId(null);
+                    }}
                     className={inputClass}
                   >
                     {SITE_IDS.map((id) => (
@@ -389,6 +404,22 @@ export function DocumentForm({
                 </select>
               </label>
 
+              <label className="block">
+                <span className={labelClass}>关联技术方案</span>
+                <select name="solutionId" value={solutionId ?? ""} className={inputClass}
+                  onChange={(event) => setSolutionId(Number(event.target.value) || null)}>
+                  <option value="">不关联</option>
+                  {solutionId && !solutions.some((s) => s.id === solutionId) && (
+                    <option value={solutionId}>原方案已不可用，请重新选择</option>
+                  )}
+                  {solutions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}{item.status === "draft" ? "（草稿）" : ""}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-xs text-muted">仅展示本站已发布的方案。切换站点将解除关联。</span>
+              </label>
               <label className="block">
                 <span className={labelClass}>发布状态</span>
                 <select
