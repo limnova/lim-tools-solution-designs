@@ -15,6 +15,13 @@
       "when": 1797072042453,
       "tag": "0001_document_sites",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797073926700,
+      "tag": "0002_recovery",
+      "breakpoints": true
     }
   ]
 }

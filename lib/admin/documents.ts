@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq, inArray, sql, count, and, exists } from "drizzle-orm";
+import { desc, eq, inArray, isNull, sql, count, and, exists } from "drizzle-orm";
 import { db } from "@/db";
 import { documentTags, documents, tags } from "@/db/schema";
 import type { Filters } from "./filters";
@@ -39,6 +39,7 @@ export async function listDocumentsForAdmin(filters: Filters) {
         .where(and(eq(documentTags.documentId, documents.id), condition)),
     );
   const where = and(
+    isNull(documents.deletedAt),
     filters.site ? eq(documents.site, filters.site) : undefined,
     type ? eq(documents.type, type) : undefined,
     status ? eq(documents.status, status) : undefined,
@@ -102,7 +103,7 @@ export async function getDocumentForAdmin(
   const [row] = await db
     .select()
     .from(documents)
-    .where(eq(documents.id, id))
+    .where(and(eq(documents.id, id), isNull(documents.deletedAt)))
     .limit(1);
 
   if (!row) return null;

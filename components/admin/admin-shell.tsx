@@ -11,6 +11,7 @@ import {
   Layers,
   FileText,
   FilePenLine,
+  History,
   Tags,
   PanelLeftClose,
   PanelLeftOpen,
@@ -56,6 +57,7 @@ const sections = [
         icon: FilePenLine,
         count: "draftCount",
       },
+      { label: "恢复中心", href: "/admin/recovery", icon: History },
     ],
   },
   {
@@ -75,6 +77,7 @@ function useSection() {
       label: path.endsWith("/new") ? "新建文档" : "编辑文档",
     };
   const group = sections[1].links;
+  if (path === "/admin/recovery") return group[4];
   if (path === "/admin/documents") {
     if (params.get("type") === "solution") return group[1];
     if (params.get("type") === "article") return group[2];

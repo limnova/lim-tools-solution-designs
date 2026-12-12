@@ -178,7 +178,7 @@ function Results({ docs, page, total, filters: f }: Props) {
             onConfirm={() => mutate("delete")}
           >
             {outsidePage > 0 && "其中有 " + outsidePage + " 篇来自其他分页。"}
-            文档和标签关联将被永久移除，已发布的页面也将停止访问。
+            文档将移至回收站，已发布的页面也将停止访问。
           </DeleteConfirm>
           <button disabled={pending} onClick={() => setSelection([])}>
             取消选择
@@ -296,7 +296,7 @@ function Results({ docs, page, total, filters: f }: Props) {
                             disabled={pending}
                             onConfirm={() => mutate("delete", doc)}
                           >
-                            「{doc.title}」将被永久删除。
+                            「{doc.title}」将移至回收站。
                             {published && "已发布的页面也将停止访问。"}
                           </DeleteConfirm>
                         </div>

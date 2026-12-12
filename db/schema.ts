@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -43,6 +44,7 @@ export const documents = pgTable(
     status: documentStatus("status").notNull().default("draft"),
     meta: jsonb("meta").$type<DocumentMeta>().notNull().default({}),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -52,6 +54,7 @@ export const documents = pgTable(
   },
   (table) => [
     uniqueIndex("documents_site_slug_key").on(table.site, table.slug),
+    index("documents_deleted_at_idx").on(table.deletedAt),
     index("documents_site_status_type_published_idx").on(
       table.site,
       table.status,
@@ -112,3 +115,28 @@ export const documentTagsRelations = relations(documentTags, ({ one }) => ({
 export type Document = typeof documents.$inferSelect;
 export type NewDocument = typeof documents.$inferInsert;
 export type Tag = typeof tags.$inferSelect;
+
+// Working copies may be incomplete. They never participate in publication queries.
+export type EditorFields = Pick<Document, "site" | "type" | "slug" | "title" | "summary" | "content" | "status"> & {
+  tags: string;
+  project: string;
+  version: string;
+  phase: string;
+};
+
+export const workingCopies = pgTable("working_copies", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  token: uuid("token").notNull().unique(),
+  documentId: bigint("document_id", { mode: "number" })
+    .references(() => documents.id, { onDelete: "cascade" }),
+  fields: jsonb("fields").$type<EditorFields>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("working_copies_document_idx").on(table.documentId)]);
+
+export const revisions = pgTable("document_revisions", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  documentId: bigint("document_id", { mode: "number" }).notNull()
+    .references(() => documents.id, { onDelete: "cascade" }),
+  fields: jsonb("fields").$type<EditorFields>().notNull(),
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+}, (table) => [index("document_revisions_document_idx").on(table.documentId, table.id.desc())]);

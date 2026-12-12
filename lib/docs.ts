@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import type { Site } from "./sites";
@@ -84,7 +84,7 @@ async function tagsForDocuments(
 }
 
 function publishedOn(site: Site) {
-  return and(eq(documents.site, site), eq(documents.status, "published"));
+  return and(eq(documents.site, site), eq(documents.status, "published"), isNull(documents.deletedAt));
 }
 
 async function publishedRows(site: Site): Promise<PublishedRow[]> {

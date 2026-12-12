@@ -1,7 +1,8 @@
 import "server-only";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { documents, documentTags, tags } from "@/db/schema";
+import { documents, documentTags, tags, workingCopies } from "@/db/schema";
+import { archiveVersions } from "./recovery";
 import { slugifyTitle } from "@/lib/slug";
 import { buildMeta, type DocumentInput } from "./validation";
 
@@ -65,21 +66,21 @@ async function replaceTags(
     .values(Array.from(ids, (tagId) => ({ documentId, tagId })));
 }
 
-export async function saveDocument(data: DocumentInput, id?: number) {
+export async function saveDocument(data: DocumentInput, id: number | undefined, token: string, base?: string) {
   return db.transaction(async (tx) => {
     const previous = id
       ? (
           await tx
-            .select({
-              meta: documents.meta,
-              publishedAt: documents.publishedAt,
-            })
+            .select()
             .from(documents)
-            .where(eq(documents.id, id))
+            .where(and(eq(documents.id, id), isNull(documents.deletedAt)))
             .for("update")
         )[0]
       : undefined;
     if (id && !previous) return { error: "文档不存在。" } as const;
+    if (previous && previous.updatedAt.toISOString() !== base)
+      return { error: "文档已在其他窗口更新。请刷新并从自动保存中恢复修改。" } as const;
+    if (previous) await archiveVersions(tx, [previous]);
     const { type, slug, title, summary, content, status } = data;
     const now = new Date();
     const values = {
@@ -108,6 +109,10 @@ export async function saveDocument(data: DocumentInput, id?: number) {
           .returning({ id: documents.id });
     if (!row) return { error: `目标站点已使用路径「${slug}」。` } as const;
     await replaceTags(tx, row.id, data.tags);
+    await tx.delete(workingCopies).where(and(
+      eq(workingCopies.token, token),
+      id ? eq(workingCopies.documentId, id) : isNull(workingCopies.documentId),
+    ));
     return { id: row.id } as const;
   });
 }

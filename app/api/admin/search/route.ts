@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { documents } from "@/db/schema";
-import { desc, sql } from "drizzle-orm";
+import { and, desc, isNull, sql } from "drizzle-orm";
 
 export async function GET(request: Request) {
   await io();
@@ -22,11 +22,12 @@ export async function GET(request: Request) {
       status: documents.status,
     })
     .from(documents)
-    .where(
+    .where(and(
+      isNull(documents.deletedAt),
       query
         ? sql`strpos(lower(${documents.title} || ' ' || ${documents.slug}), lower(${query})) > 0`
         : undefined,
-    )
+    ))
     .orderBy(desc(documents.updatedAt), desc(documents.id))
     .limit(query ? 10 : 6);
   return Response.json(rows, {

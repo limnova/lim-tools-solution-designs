@@ -1,6 +1,8 @@
 "use client";
 
 import { DeleteConfirm } from "./delete-confirm";
+import { useAutosave } from "./use-autosave";
+import type { loadEditor } from "@/lib/admin/recovery";
 
 import { ArrowLeft, CheckCircle2, LoaderCircle, Save } from "lucide-react";
 import Link from "next/link";
@@ -27,12 +29,14 @@ const labelClass = "mb-1.5 block text-[12px] font-medium text-fg";
 
 export function DocumentForm({
   mode,
+  editor,
   initial,
   defaultType = "solution",
   defaultSite = "personal",
   availableTags = [],
 }: {
   mode: "create" | "edit";
+  editor: Awaited<ReturnType<typeof loadEditor>>;
   initial?: AdminDocument;
   defaultType?: DocType;
   defaultSite?: Site;
@@ -44,22 +48,24 @@ export function DocumentForm({
   const deleteForm = useRef<HTMLFormElement>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
 
-  const [title, setTitle] = useState(initial?.title ?? "");
-  const [slug, setSlug] = useState(initial?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(mode === "edit");
-  const [content, setContent] = useState(initial?.content ?? "");
-  const [summary, setSummary] = useState(initial?.summary ?? "");
+  const recovered = editor.fields;
+  const [token] = useState(editor.token);
+  const [title, setTitle] = useState(recovered?.title ?? initial?.title ?? "");
+  const [slug, setSlug] = useState(recovered?.slug ?? initial?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(mode === "edit" || !!recovered?.slug);
+  const [content, setContent] = useState(recovered?.content ?? initial?.content ?? "");
+  const [summary, setSummary] = useState(recovered?.summary ?? initial?.summary ?? "");
   const [tagsInput, setTagsInput] = useState(
-    initial?.tagNames.join(", ") ?? "",
+    recovered?.tags ?? initial?.tagNames.join(", ") ?? "",
   );
-  const [type, setType] = useState<DocType>(initial?.type ?? defaultType);
-  const [site, setSite] = useState<Site>(initial?.site ?? defaultSite);
+  const [type, setType] = useState<DocType>(recovered?.type ?? initial?.type ?? defaultType);
+  const [site, setSite] = useState<Site>(recovered?.site ?? initial?.site ?? defaultSite);
   const [status, setStatus] = useState<"draft" | "published">(
     initial?.status ?? "draft",
   );
-  const [project, setProject] = useState(initial?.meta.project ?? "");
-  const [version, setVersion] = useState(initial?.meta.version ?? "");
-  const [phase, setPhase] = useState(initial?.meta.phase ?? "");
+  const [project, setProject] = useState(recovered?.project ?? initial?.meta.project ?? "");
+  const [version, setVersion] = useState(recovered?.version ?? initial?.meta.version ?? "");
+  const [phase, setPhase] = useState(recovered?.phase ?? initial?.meta.phase ?? "");
 
   const stats = useMemo(() => {
     const trimmed = content.trim();
@@ -130,15 +136,19 @@ export function DocumentForm({
         status !== "draft",
       );
 
+  const autosave = useAutosave(token, initial?.id ?? null, dirty, pending, {
+    title, slug, summary, type, site, content, tags: tagsInput, status, project, version, phase,
+  });
+
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || autosave === "已自动保存") return;
     function preventLoss(event: BeforeUnloadEvent) {
       event.preventDefault();
       event.returnValue = true;
     }
     window.addEventListener("beforeunload", preventLoss);
     return () => window.removeEventListener("beforeunload", preventLoss);
-  }, [dirty]);
+  }, [dirty, autosave]);
   const publicHref = initial?.status === "published"
     ? publicDocumentUrl(initial)
     : null;
@@ -146,6 +156,8 @@ export function DocumentForm({
   return (
     <div className="bp-editor space-y-5">
       <form ref={formRef} action={formAction} className="space-y-5">
+        <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="base" value={initial?.updatedAt ?? ""} />
         {initial && <input type="hidden" name="id" value={initial.id} />}
         <input type="hidden" name="content" value={content} />
 
@@ -205,7 +217,7 @@ export function DocumentForm({
                 {pending ? null : dirty ? (
                   <>
                     <span className="size-1.5 rounded-full bg-amber-500" />
-                    未保存
+                    {autosave}
                   </>
                 ) : state.saved ? (
                   <>
@@ -242,6 +254,9 @@ export function DocumentForm({
           </div>
         </div>
 
+        {dirty && recovered && (
+          <p className="bp-panel p-4 text-sm">已载入副本。保存前请核对站点和发布状态，线上内容尚未改变。</p>
+        )}
         {state.error && (
           <p
             role="alert"
@@ -476,6 +491,20 @@ export function DocumentForm({
               </section>
             )}
 
+            {initial && (
+              <details className="bp-panel p-4">
+                <summary className="cursor-pointer font-medium">历史版本 · {editor.history.length}</summary>
+                <p className="my-3 text-xs text-muted">选择版本载入编辑器，保存后生效。</p>
+                {editor.history.map((item) => (
+                  <Link key={item.id} href={`/admin/documents/${initial.id}?revision=${item.id}`}
+                    className="block border-t border-border py-2 text-sm text-accent">
+                    <span className="block truncate">{item.title}</span>
+                    <small className="text-muted">{item.savedAt.slice(0, 19).replace("T", " ")} UTC</small>
+                  </Link>
+                ))}
+              </details>
+            )}
+
             {/* Document Record Info Card */}
             {initial && (
               <section className="space-y-2.5 rounded-[8px] border border-border bg-bg p-5 text-[12.5px]">
@@ -518,7 +547,7 @@ export function DocumentForm({
           <div>
             <h2 className="text-[14px] font-semibold text-heading">危险操作</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
-              删除后文档及其标签关联将被永久移除，前台访问路径也会立即失效。
+              文档移入回收站后前台链接立即失效，可在恢复中心找回。
             </p>
           </div>
           <form ref={deleteForm} action={deleteDocumentAction}>
@@ -530,7 +559,7 @@ export function DocumentForm({
               className="bp-button bp-danger-outline"
               onConfirm={() => deleteForm.current?.requestSubmit()}
             >
-              「{initial.title}」将被永久删除。
+              「{initial.title}」将移入回收站。
               {dirty && "未保存的修改也将丢失。"}
             </DeleteConfirm>
           </form>

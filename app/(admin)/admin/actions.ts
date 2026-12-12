@@ -1,5 +1,7 @@
 "use server";
-import { inArray, sql } from "drizzle-orm";
+import { and, inArray, isNull, ne, sql } from "drizzle-orm";
+import { z } from "zod";
+import { archiveVersions } from "@/lib/admin/recovery";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { documents } from "@/db/schema";
@@ -19,7 +21,10 @@ async function submit(
 ): Promise<DocumentFormState> {
   const parsed = parseDocumentForm(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error.issues) };
-  const result = await saveDocument(parsed.data, id).catch((error: unknown) => {
+  const token = z.uuid().safeParse(formData.get("token"));
+  if (!token.success) return { error: "请刷新编辑器后重试。" };
+  const base = String(formData.get("base") ?? "");
+  const result = await saveDocument(parsed.data, id, token.data, base).catch((error: unknown) => {
     if (error instanceof TagConflict) return { error: error.message };
     const cause = error instanceof Error ? error.cause : error;
     if (
@@ -75,18 +80,19 @@ export async function batchUpdateDocumentsStatusAction(
   const ids = documentIds.safeParse(rawIds);
   const status = statusSchema.safeParse(nextStatus);
   if (!ids.success || !status.success) return invalid;
-  const rows = await db
-    .update(documents)
-    .set({
+  const rows = await db.transaction(async (tx) => {
+    const selected = await tx.select().from(documents)
+      .where(and(inArray(documents.id, ids.data), isNull(documents.deletedAt), ne(documents.status, status.data)))
+      .orderBy(documents.id).for("update");
+    await archiveVersions(tx, selected);
+    return tx.update(documents).set({
       status: status.data,
-      publishedAt:
-        status.data === "published"
-          ? sql`coalesce(${documents.publishedAt}, now())`
-          : null,
+      publishedAt: status.data === "published" ? sql`now()` : null,
       updatedAt: new Date(),
-    })
-    .where(inArray(documents.id, ids.data))
-    .returning({ id: documents.id });
+    }).where(inArray(documents.id, selected.map((row) => row.id)))
+      .returning({ id: documents.id });
+  });
+  if (!rows.length) return { ...invalid, error: "没有可更改状态的文档。" };
   return affected(rows.length);
 }
 
@@ -94,9 +100,15 @@ export async function batchDeleteDocumentsAction(rawIds: number[]) {
   await requireAdmin();
   const ids = documentIds.safeParse(rawIds);
   if (!ids.success) return invalid;
-  const rows = await db
-    .delete(documents)
-    .where(inArray(documents.id, ids.data))
-    .returning({ id: documents.id });
+  const rows = await db.transaction(async (tx) => {
+    const selected = await tx.select().from(documents)
+      .where(and(inArray(documents.id, ids.data), isNull(documents.deletedAt)))
+      .orderBy(documents.id).for("update");
+    await archiveVersions(tx, selected);
+    return tx.update(documents)
+      .set({ deletedAt: new Date(), status: "draft", publishedAt: null, updatedAt: new Date() })
+      .where(inArray(documents.id, selected.map((row) => row.id)))
+      .returning({ id: documents.id });
+  });
   return affected(rows.length);
 }

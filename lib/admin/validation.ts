@@ -85,3 +85,21 @@ export const documentIds = z
   .min(1)
   .transform((ids) => [...new Set(ids)]);
 export const statusSchema = documentSchema.shape.status;
+
+export const workingCopySchema = z.object({
+  token: z.uuid(),
+  documentId: z.number().int().positive().nullable(),
+  fields: z.object({
+    site: documentSchema.shape.site,
+    type: documentSchema.shape.type,
+    status: statusSchema,
+    title: z.string().max(200),
+    slug: z.string().max(200),
+    content: z.string(),
+    summary: z.string().max(300),
+    tags: z.string().max(5000),
+    project: z.string().max(80),
+    phase: z.string().max(40),
+    version: z.string().max(40),
+  }),
+});

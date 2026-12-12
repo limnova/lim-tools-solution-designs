@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { documentTags, documents, tags } from "@/db/schema";
 import { requireAdmin } from "./access";
@@ -25,7 +25,7 @@ export async function listTagsForAdmin(limit?: number) {
     })
     .from(tags)
     .leftJoin(documentTags, eq(tags.id, documentTags.tagId))
-    .leftJoin(documents, eq(documentTags.documentId, documents.id))
+    .leftJoin(documents, and(eq(documentTags.documentId, documents.id), isNull(documents.deletedAt)))
     .groupBy(tags.id)
     .orderBy(desc(totalCount), tags.name);
   return limit ? query.limit(limit) : query;
@@ -44,14 +44,14 @@ export const getAdminShellData = cache(async (site?: Site) => {
       tagCount: sql<number>`(select count(*)::int from ${tags})`,
     })
     .from(documents)
-    .where(site ? eq(documents.site, site) : undefined);
+    .where(and(isNull(documents.deletedAt), site ? eq(documents.site, site) : undefined));
   return { counts };
 });
 
 export async function getAdminDashboardData() {
   await requireAdmin();
   const phase = sql<string>`coalesce(nullif(trim(${documents.meta}->>'phase'),''),'未设置')`;
-  const recent = () =>
+  const recent = (draftsOnly = false) =>
     db
       .select({
         id: documents.id,
@@ -63,16 +63,17 @@ export async function getAdminDashboardData() {
         updatedAt: documents.updatedAt,
       })
       .from(documents)
+      .where(and(isNull(documents.deletedAt), draftsOnly ? eq(documents.status, "draft") : undefined))
       .orderBy(desc(documents.updatedAt), desc(documents.id));
   const [{ counts }, recentDocs, draftDocs, phases, topTags] =
     await Promise.all([
       getAdminShellData(),
       recent().limit(6),
-      recent().where(eq(documents.status, "draft")).limit(5),
+      recent(true).limit(5),
       db
         .select({ phase, count: count() })
         .from(documents)
-        .where(eq(documents.type, "solution"))
+        .where(and(eq(documents.type, "solution"), isNull(documents.deletedAt)))
         .groupBy(phase),
       listTagsForAdmin(12),
     ]);
