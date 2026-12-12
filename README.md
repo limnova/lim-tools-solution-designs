@@ -130,5 +130,5 @@ auth.ts               Auth.js 配置
 ## 文档
 
 - Next.js 文档：`node_modules/next/dist/docs/`
-- 项目规则：`CLAUDE.md`
-- 项目 skills：`.claude/skills/README.md`
+- [Codex 项目规则](AGENTS.md)
+- [9 个项目级 Skills 和调用示例](.agents/skills/README.md)
