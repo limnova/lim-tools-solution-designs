@@ -5,7 +5,6 @@ import {
   Bold,
   Italic,
   Code,
-  SquareCode,
   Quote,
   List,
   Table2,
@@ -15,6 +14,7 @@ import {
   Eye,
   PenLine,
 } from "lucide-react";
+import { codeLanguages } from "@/lib/code-languages";
 import dynamic from "next/dynamic";
 import {
   useState,
@@ -75,14 +75,6 @@ const TOOLBAR_ITEMS: ToolbarItem[] = [
     placeholder: "code",
   },
   {
-    icon: SquareCode,
-    title: "插入代码块",
-    before: "```ts\n",
-    after: "\n```",
-    placeholder: "// 在这里编写代码",
-    block: true,
-  },
-  {
     icon: Quote,
     title: "引用块",
     before: "> ",
@@ -121,7 +113,7 @@ export function MarkdownEditor({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [editorMode, setEditorMode] = useState<EditorMode>("write");
   const preview = useDeferredValue(content);
-  function insertMarkdown(item: ToolbarItem) {
+  function insertMarkdown(item: Omit<ToolbarItem, "icon" | "title">) {
     const el = textareaRef.current;
     if (!el) {
       const snippet = `${item.before}${item.placeholder ?? ""}${item.after ?? ""}`;
@@ -204,6 +196,30 @@ export function MarkdownEditor({
               <item.icon size={16} strokeWidth={1.8} />
             </button>
           ))}
+          <select
+            aria-label="插入代码块"
+            title="选择代码块语言"
+            disabled={editorMode === "preview"}
+            value=""
+            className="ml-1 h-7 w-[5.25rem] cursor-pointer rounded-md border border-border bg-bg px-1 text-xs text-fg"
+            onChange={(event) =>
+              insertMarkdown({
+                before: "```" + event.target.value + "\n",
+                after: "\n```",
+                placeholder: "在这里编写代码",
+                block: true,
+              })
+            }
+          >
+            <option value="" disabled>
+              代码块
+            </option>
+            {Object.entries(codeLanguages).map(([lang, label]) => (
+              <option key={lang} value={lang}>
+                {label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div

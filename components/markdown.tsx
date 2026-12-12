@@ -5,14 +5,18 @@ import rehypeSlug from "rehype-slug";
 import rehypePrettyCode, {
   type Options as PrettyCodeOptions,
 } from "rehype-pretty-code";
+import { remarkCodeFences } from "@/lib/code-fences";
 import { CodeBlock } from "./code-block";
 
 const prettyCodeOptions: PrettyCodeOptions = {
   theme: {
-    light: "github-light",
-    dark: "github-dark",
+    light: "github-light-default",
+    dark: "github-dark-default",
   },
   keepBackground: false,
+  defaultLang: { block: "plaintext" },
+  // CSS handles the grid so blank lines are not padded with spaces on copy.
+  grid: false,
 };
 
 function HeadingAnchor({
@@ -38,7 +42,13 @@ function HeadingAnchor({
 }
 
 const markdownComponents: Components = {
-  pre: CodeBlock,
+  pre: ({ node, ...props }) => {
+    const code = node?.children[0];
+    const numbered =
+      code?.type === "element" &&
+      Object.hasOwn(code.properties, "data-line-numbers");
+    return <CodeBlock {...props} numbered={numbered} />;
+  },
   h2: ({ node, ...props }) => {
     void node;
     return <HeadingAnchor as="h2" {...props} />;
@@ -61,7 +71,7 @@ export async function Markdown({ content }: { content: string }) {
   return (
     <div className="doc-prose">
       <MarkdownAsync
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkCodeFences]}
         rehypePlugins={[rehypeSlug, [rehypePrettyCode, prettyCodeOptions]]}
         components={markdownComponents}
       >

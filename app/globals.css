@@ -20,21 +20,10 @@
   --color-code-border: var(--code-border);
 
   --font-sans:
-    var(--font-inter),
-    var(--font-noto-sc),
-    "PingFang SC",
-    "Hiragino Sans GB",
-    "Microsoft YaHei",
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+    var(--font-inter), var(--font-noto-sc), "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
   --font-mono:
-    var(--font-ibm-mono),
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Monaco,
-    Consolas,
+    var(--font-ibm-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     monospace;
 }
 
@@ -65,9 +54,9 @@
   /* Accents & code surfaces */
   --accent: oklch(45% 0.2 264);
   --accent-fg: #ffffff;
-  --code-bg: #ffffff;
-  --code-panel: var(--gray-s2);
-  --code-border: var(--border);
+  --code-bg: #f8fafc;
+  --code-panel: #f1f4f8;
+  --code-border: #dfe5ec;
   --inline-code-bg: #ebf7ff;
   --inline-code-fg: var(--accent);
   --line-highlight: #ebf7ff;
@@ -82,8 +71,7 @@
   --radius-lg: 0.75rem;
 
   --shadow-1:
-    0 1px 1px 0 rgba(0, 0, 0, 0.04),
-    0 2px 1px -1px rgba(0, 0, 0, 0.04),
+    0 1px 1px 0 rgba(0, 0, 0, 0.04), 0 2px 1px -1px rgba(0, 0, 0, 0.04),
     0 1px 3px 0 rgba(0, 0, 0, 0.04);
 }
 
@@ -119,8 +107,8 @@
 
     --accent: oklch(69% 0.2 264);
     --accent-fg: #000000;
-    --code-bg: #000000;
-    --code-panel: var(--gray-s2);
+    --code-bg: #111720;
+    --code-panel: #191f29;
     --code-border: var(--border);
     --inline-code-bg: #11212c;
     --inline-code-fg: var(--accent);
@@ -157,8 +145,8 @@
 
   --accent: oklch(69% 0.2 264);
   --accent-fg: #000000;
-  --code-bg: #000000;
-  --code-panel: var(--gray-s2);
+  --code-bg: #111720;
+  --code-panel: #191f29;
   --code-border: var(--border);
   --inline-code-bg: #11212c;
   --inline-code-fg: var(--accent);
@@ -247,9 +235,9 @@ body {
 /* ------------------------------------------------------------------------- */
 
 .doc-prose {
-  font-size: 15px;
-  line-height: 1.78;
-  letter-spacing: 0.008em;
+  font-size: 1rem;
+  line-height: 1.85;
+  letter-spacing: 0.01em;
   color: var(--fg);
   word-break: break-word;
 }
@@ -267,23 +255,21 @@ body {
   margin-bottom: 0.875rem;
   padding: 0;
   border: 0;
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   line-height: 1.45;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--heading);
-  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 .doc-prose h3 {
   margin-top: 1.85rem;
   margin-bottom: 0.5rem;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   line-height: 1.5;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--heading);
-  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 .doc-prose h4 {
@@ -294,7 +280,6 @@ body {
   font-weight: 600;
   letter-spacing: -0.005em;
   color: var(--heading);
-  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 .doc-prose .doc-heading-link {
@@ -399,7 +384,7 @@ body {
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   background: var(--gray-s2);
   color: var(--fg);
-  font-size: 0.90625rem;
+  font-size: 0.95rem;
   line-height: 1.75;
 }
 
@@ -492,7 +477,7 @@ body {
 }
 
 /* ------------------------------------------------------------------------- */
-/* Code blocks (Base UI CodeBlockRoot + rehype-pretty-code)                  */
+/* Markdown code blocks                                                       */
 /* ------------------------------------------------------------------------- */
 
 [data-rehype-pretty-code-figure] {
@@ -505,27 +490,59 @@ body {
 
 [data-rehype-pretty-code-figure] pre {
   margin: 0;
-  padding: 0.75rem 0;
+  padding: 0.95rem 0;
   overflow-x: auto;
   border: 0;
   border-radius: 0;
   background: var(--code-bg);
-  font-size: 0.8125rem;
-  line-height: 1.62;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  word-break: normal;
+  font-variant-ligatures: none;
   letter-spacing: 0;
   tab-size: 2;
 }
 
 [data-rehype-pretty-code-figure] code {
   display: grid;
+  width: max-content;
   min-width: 100%;
   background: transparent;
-  font-family: var(--font-mono);
-  color: var(--shiki-light);
+  font-family: var(--font-ibm-mono), ui-monospace, Consolas, monospace;
+  color: var(--shiki-light, var(--fg));
 }
 
 [data-rehype-pretty-code-figure] code [data-line] {
-  padding: 0 0.875rem;
+  padding: 0 1rem;
+  min-height: 1lh;
+}
+
+.code-block[data-wrap="true"] pre code {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-block[data-numbers="true"] code {
+  counter-reset: line;
+}
+
+.code-block[data-numbers="true"] code [data-line] {
+  counter-increment: line;
+  padding-left: 4.25rem;
+  position: relative;
+}
+
+.code-block[data-numbers="true"] code [data-line]::before {
+  content: counter(line);
+  position: absolute;
+  left: 0.5rem;
+  width: 2.6rem;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.81rem;
+  line-height: inherit;
+  user-select: none;
 }
 
 [data-rehype-pretty-code-figure] code span {
@@ -535,6 +552,7 @@ body {
 
 [data-rehype-pretty-code-figure] code [data-highlighted-line] {
   background: var(--line-highlight);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 [data-rehype-pretty-code-figure] code [data-highlighted-chars] {
@@ -543,22 +561,36 @@ body {
   box-shadow: 0 0 0 2px var(--line-highlight-strong);
 }
 
-/* Header bar rendered by CodeBlock (matches Base UI .CodeBlockPanel). */
+.code-block {
+  position: relative;
+}
+.code-feedback:not(:empty) {
+  position: absolute;
+  z-index: 1;
+  right: 0.5rem;
+  top: 2.6rem;
+  background: var(--heading);
+  color: var(--bg);
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 4px 9px;
+}
+
 .code-card-header {
   display: flex;
-  height: 2.25rem;
+  height: 2.5rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0 0.25rem 0 0.75rem;
+  padding: 0 0.5rem 0 1rem;
   border-bottom: 1px solid var(--code-border);
   background: var(--code-panel);
   color: var(--fg);
-  font-family: var(--font-mono);
+  font-weight: 500;
   font-size: 0.8125rem;
   line-height: 1;
 }
 
-.code-copy-button {
+.code-card-header button {
   display: grid;
   width: 1.75rem;
   height: 1.75rem;
@@ -571,16 +603,30 @@ body {
     color 150ms ease;
 }
 
-.code-copy-button:hover {
-  background: var(--gray-c1);
+.code-card-header button:hover {
+  background: var(--bg);
+}
+.code-card-header button[aria-pressed="true"] {
+  background: var(--line-highlight-strong);
+  color: var(--accent);
+}
+
+[data-rehype-pretty-code-caption] {
+  border-top: 1px solid var(--code-border);
+  padding: 0.625rem 1rem;
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 
 /* When rehype-pretty-code renders a filename title, keep a single header bar. */
 [data-rehype-pretty-code-title] {
-  display: flex;
-  height: 2.25rem;
-  align-items: center;
-  padding: 0 2.5rem 0 0.75rem;
+  display: block;
+  height: 2.5rem;
+  line-height: 2.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 7rem 0 1rem;
   border-bottom: 1px solid var(--code-border);
   background: var(--code-panel);
   font-family: var(--font-mono);
@@ -588,14 +634,10 @@ body {
   color: var(--fg);
 }
 
-[data-rehype-pretty-code-figure]:has([data-rehype-pretty-code-title]) {
-  position: relative;
-}
-
 [data-rehype-pretty-code-figure]:has([data-rehype-pretty-code-title])
   .code-card-header {
   position: absolute;
-  top: 0;
+  top: -2.5rem;
   right: 0;
   border-bottom: 0;
   background: transparent;

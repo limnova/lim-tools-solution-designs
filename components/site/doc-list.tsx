@@ -26,21 +26,21 @@ export function DocList({
         <li key={`${doc.type}-${doc.slug}`} className="border-b border-border last:border-b-0">
           <Link
             href={hrefFor(doc)}
-            className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2"
+            className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2 focus-visible:-outline-offset-2"
           >
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 {doc.tag && (
-                  <span className="shrink-0 rounded-[4px] border border-control-2 bg-surface-2 px-1.5 py-[1px] text-[12px] leading-5 text-muted">
+                  <span className="max-w-[40%] shrink-0 truncate rounded-[4px] border border-control-2 bg-surface-2 px-1.5 py-[1px] text-[12px] leading-5 text-muted">
                     {doc.tag}
                   </span>
                 )}
-                <span className="truncate text-[15px] font-medium text-heading">
+                <span className="line-clamp-2 wrap-anywhere text-[15px] font-medium text-heading">
                   {doc.title}
                 </span>
               </span>
               {doc.summary && (
-                <span className="mt-1 line-clamp-1 block text-[14px] leading-6 text-muted">
+                <span className="mt-1 line-clamp-2 wrap-anywhere text-[14px] leading-6 text-muted">
                   {doc.summary}
                 </span>
               )}

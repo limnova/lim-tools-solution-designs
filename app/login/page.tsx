@@ -43,7 +43,7 @@ export default async function LoginPage({ searchParams }: Props) {
 
         <p className="mt-8 text-center text-[12px] text-muted">
           <Link href="/" className="transition-colors hover:text-fg">
-            ← 返回首页
+            ← 返回文档
           </Link>
         </p>
       </div>

@@ -1,73 +1,82 @@
 "use client";
 
-import { useRef, useState } from "react";
-import type { ExtraProps } from "react-markdown";
+import { Check, Copy, ListOrdered, WrapText, AlertCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { languageLabel } from "@/lib/code-languages";
 
-export function CodeBlock(props: React.ComponentProps<"pre"> & ExtraProps) {
-  const { children, node, ...preProps } = props;
-  void node;
+type CodeBlockProps = React.ComponentProps<"pre"> & {
+  "data-language"?: string;
+  numbered: boolean;
+};
+
+export function CodeBlock({ children, numbered, ...preProps }: CodeBlockProps) {
   const ref = useRef<HTMLPreElement>(null);
-  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const [status, setStatus] = useState<"ready" | "success" | "error">("ready");
+  const [wrap, setWrap] = useState(false);
+  const [numbers, setNumbers] = useState(numbered);
+  const language = languageLabel(preProps["data-language"] || "plaintext");
+  const message =
+    status === "success"
+      ? "已复制"
+      : status === "error"
+        ? "复制失败，请手动复制"
+        : "复制代码";
+  const Icon =
+    status === "success" ? Check : status === "error" ? AlertCircle : Copy;
 
-  const dataLanguage = (preProps as Record<string, unknown>)[
-    "data-language"
-  ];
-  const language =
-    typeof dataLanguage === "string" ? dataLanguage : "code";
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   async function copy() {
-    const text = ref.current?.innerText ?? "";
+    if (!ref.current) return;
+    // Read the source text, independent of wrapping, line numbers and styling.
+    const text = ref.current.textContent ?? "";
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
+      setStatus("success");
     } catch {
-      setCopied(false);
+      setStatus("error");
     }
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setStatus("ready"), 2000);
   }
 
   return (
-    <div>
+    <div className="code-block" data-wrap={wrap} data-numbers={numbers}>
       <div className="code-card-header">
-        <span className="code-card-lang lowercase">{language}</span>
-        <button
-          type="button"
-          onClick={copy}
-          aria-label="复制代码"
-          title={copied ? "已复制" : "复制代码"}
-          className="code-copy-button"
-        >
-          {copied ? (
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4">
-              <path
-                d="m5 10.5 3.2 3.2L15 6.5"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4">
-              <rect
-                x="7"
-                y="7"
-                width="8.5"
-                height="8.5"
-                rx="1.5"
-                stroke="currentColor"
-                strokeWidth="1.4"
-              />
-              <path
-                d="M5.5 12.5V5.5a1 1 0 0 1 1-1h7"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
-        </button>
+        <span className="code-card-lang truncate">{language}</span>
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => setNumbers(!numbers)}
+            aria-label="显示行号"
+            aria-pressed={numbers}
+            title={numbers ? "隐藏行号" : "显示行号"}
+          >
+            <ListOrdered size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setWrap(!wrap)}
+            aria-label="自动换行"
+            aria-pressed={wrap}
+            title={wrap ? "取消自动换行" : "自动换行"}
+          >
+            <WrapText size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={copy}
+            aria-label="复制代码"
+            title={message}
+          >
+            <Icon size={15} />
+          </button>
+        </div>
       </div>
+      <span role="status" className="code-feedback">
+        {status !== "ready" ? message : null}
+      </span>
       <pre ref={ref} {...preProps}>
         {children}
       </pre>

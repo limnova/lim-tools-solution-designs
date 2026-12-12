@@ -32,9 +32,31 @@ test("admin can create, publish and delete a document", async ({ page }) => {
   await page.selectOption('select[name="status"]', "draft");
   await page.fill('textarea[name="summary"]', "用于验证发布流程的临时文档。");
   await page.fill('input[name="tags"]', "测试");
-  await page.fill(
-    'textarea[spellcheck="false"]',
-    "## 测试\n\n如果你看到这段文字，说明发布流程正常。",
+  const body = page.getByRole("textbox", { name: "正文（Markdown）" });
+  await body.fill("print(42)");
+  await body.selectText();
+  await page
+    .getByRole("combobox", { name: "插入代码块" })
+    .selectOption("python");
+  await expect(body).toHaveValue("```python\nprint(42)\n```");
+  await body.fill(
+    [
+      "## 测试",
+      "",
+      await body.inputValue(),
+      "",
+      '```postgresql title="query.sql" showLineNumbers {1} caption="查询示例"',
+      "SELECT 1;",
+      "```",
+      "",
+      "```",
+      "plain text",
+      "```",
+      "",
+      "```custom-format",
+      "hello",
+      "```",
+    ].join("\n"),
   );
 
   await Promise.all([
@@ -58,6 +80,22 @@ test("admin can create, publish and delete a document", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: title }),
   ).toBeVisible();
 
+  const blocks = page.locator("[data-rehype-pretty-code-figure]");
+  await expect(blocks).toHaveCount(4);
+  await expect(blocks.nth(0).locator("pre")).toHaveAttribute(
+    "data-language",
+    "python",
+  );
+  const sql = blocks.nth(1);
+  await expect(sql.getByText("query.sql")).toBeVisible();
+  await expect(sql.getByText("查询示例")).toBeVisible();
+  await expect(sql.locator("[data-highlighted-line]")).toHaveText("SELECT 1;");
+  await expect(sql.getByRole("button", { name: "显示行号" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(blocks.nth(2).getByText("纯文本")).toBeVisible();
+  await expect(blocks.nth(3).locator("pre")).toHaveText("hello");
   await page.goto(`/admin/documents/${id}`);
   await page.getByRole("button", { name: "删除文档" }).click();
   await confirmDelete(page);

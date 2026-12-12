@@ -33,7 +33,7 @@ export default function ErrorPage({
             href="/"
             className="rounded-md border border-border px-4 py-2 text-[13px] text-fg transition-colors hover:bg-subtle"
           >
-            返回首页
+            返回文档
           </Link>
         </div>
       </div>

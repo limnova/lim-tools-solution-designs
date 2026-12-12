@@ -19,3 +19,9 @@ export type Navigation = {
   articles: NavDocument[];
   tags: NavTag[];
 };
+
+export function documentEntry({ solutions, articles }: Navigation) {
+  if (solutions[0]) return `/solutions/${solutions[0].slug}`;
+  if (articles[0]) return `/articles/${articles[0].slug}`;
+  return "/solutions";
+}

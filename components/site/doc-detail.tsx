@@ -45,13 +45,13 @@ export async function DocDetail({
 
   return (
     <DocLayout headings={headings}>
-      <header className="mb-8">
-        <h1 className="text-[30px] font-semibold leading-[1.32] tracking-[-0.02em] text-balance text-heading">
+      <header className="mb-7 wrap-anywhere border-b border-border pb-6">
+        <h1 className="text-[27px] sm:text-[31px] font-semibold leading-[1.32] tracking-[-0.02em] text-balance text-heading">
           {doc.title}
         </h1>
 
         {doc.summary && (
-          <p className="mt-3 max-w-[640px] text-[15.5px] leading-[1.7] text-muted">
+          <p className="mt-3 text-base leading-7 text-muted">
             {doc.summary}
           </p>
         )}
@@ -113,7 +113,7 @@ export async function DocDetail({
       {(prev || next) && (
         <nav
           aria-label="上一篇与下一篇"
-          className="mt-16 grid gap-3 border-t border-border pt-6 sm:grid-cols-2"
+          className="mt-16 grid gap-3 wrap-anywhere border-t border-border pt-6 sm:grid-cols-2"
         >
           {prev ? (
             <Link
@@ -126,7 +126,7 @@ export async function DocDetail({
               </span>
             </Link>
           ) : (
-            <span aria-hidden="true" />
+            <span aria-hidden="true" className="hidden sm:block" />
           )}
           {next && (
             <Link

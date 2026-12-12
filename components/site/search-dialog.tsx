@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
@@ -15,6 +16,7 @@ type SearchHit = {
 type Results = {
   query: string;
   hits: SearchHit[];
+  failed?: boolean;
 };
 
 const emptyResults: Results = { query: "", hits: [] };
@@ -29,34 +31,27 @@ export function SearchDialog() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Results>(emptyResults);
   const [active, setActive] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-
+  const input = useRef<HTMLInputElement>(null);
   const trimmed = query.trim();
   const hits = results.query === trimmed ? results.hits : [];
-  const searching = loading && trimmed.length > 0;
+  const searching = trimmed.length > 0 && results.query !== trimmed;
   const activeIndex = hits.length > 0 ? Math.min(active, hits.length - 1) : 0;
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen((value) => !value);
+        handleOpenChange(!open);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [open]);
 
   useEffect(() => {
-    if (trimmed.length === 0) return;
-
+    if (!open || !trimmed) return;
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-      setLoading(true);
-
       try {
         const response = await fetch(
           `/api/search?q=${encodeURIComponent(trimmed)}`,
@@ -64,27 +59,19 @@ export function SearchDialog() {
         );
         if (!response.ok) throw new Error("search failed");
         const data = (await response.json()) as { hits?: SearchHit[] };
+        if (controller.signal.aborted) return;
         setResults({ query: trimmed, hits: data.hits ?? [] });
         setActive(0);
-      } catch (error) {
-        if ((error as Error).name !== "AbortError") {
-          setResults({ query: trimmed, hits: [] });
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
+      } catch {
+        if (!controller.signal.aborted)
+          setResults({ query: trimmed, hits: [], failed: true });
       }
     }, 180);
-
-    return () => window.clearTimeout(timer);
-  }, [trimmed]);
-
-  function resetAndClose() {
-    setOpen(false);
-    setQuery("");
-    setResults(emptyResults);
-    setActive(0);
-    setLoading(false);
-  }
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, trimmed]);
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -92,24 +79,24 @@ export function SearchDialog() {
       setQuery("");
       setResults(emptyResults);
       setActive(0);
-      setLoading(false);
     }
   }
 
   function go(hit: SearchHit) {
-    resetAndClose();
+    handleOpenChange(false);
     router.push(hrefFor(hit));
   }
 
   function onInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown") {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && hits.length) {
       event.preventDefault();
-      setActive((index) => (hits.length ? (index + 1) % hits.length : 0));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActive((index) =>
-        hits.length ? (index - 1 + hits.length) % hits.length : 0,
-      );
+      const delta = event.key === "ArrowDown" ? 1 : -1;
+      const index = (activeIndex + delta + hits.length) % hits.length;
+      setActive(index);
+      document
+        .getElementById(`search-hit-${index}`)
+        ?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && hits[activeIndex]) {
       event.preventDefault();
       go(hits[activeIndex]);
@@ -118,30 +105,42 @@ export function SearchDialog() {
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Trigger className="inline-flex h-7 -ml-2 cursor-pointer items-center gap-1 rounded-[8px] px-2 text-[13.5px] leading-[22px] text-heading transition-colors hover:bg-control-1">
-        <span>搜索</span>
-        <span className="text-muted">(Ctrl+K)</span>
+      <Dialog.Trigger
+        aria-label="搜索文档"
+        className="-ml-2 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[13.5px] text-heading transition-colors hover:bg-control-1"
+      >
+        <Search size={14} />
+        搜索
+        <kbd className="rounded border border-border px-1.5 py-px text-[11px] text-muted">
+          Ctrl K
+        </kbd>
       </Dialog.Trigger>
 
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px]" />
-        <Dialog.Popup className="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[12px] border border-border bg-bg shadow-2xl">
+        <Dialog.Popup
+          initialFocus={input}
+          className="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[12px] border border-border bg-bg shadow-2xl"
+        >
           <Dialog.Title className="sr-only">搜索</Dialog.Title>
           <div className="flex items-center gap-3 border-b border-border px-4">
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4 shrink-0 text-muted">
-              <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.5" />
-              <path d="m13.5 13.5 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
+            <Search aria-hidden="true" className="size-4 shrink-0 text-muted" />
             <input
+              ref={input}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActive(0);
+              }}
               onKeyDown={onInputKeyDown}
               placeholder="搜索方案、文章或关键词…"
               aria-label="搜索关键词"
               role="combobox"
               aria-expanded={hits.length > 0}
               aria-controls="search-results"
-              aria-activedescendant={hits[activeIndex] ? `search-hit-${activeIndex}` : undefined}
+              aria-activedescendant={
+                hits[activeIndex] ? `search-hit-${activeIndex}` : undefined
+              }
               className="h-12 w-full bg-transparent text-[15px] text-fg outline-none placeholder:text-muted"
             />
             <Dialog.Close
@@ -152,18 +151,26 @@ export function SearchDialog() {
             </Dialog.Close>
           </div>
 
-          <div id="search-results" role="listbox" className="max-h-[60vh] overflow-y-auto p-2 scroll-thin">
+          <div
+            id="search-results"
+            role="listbox"
+            className="max-h-[60vh] overflow-y-auto p-2 scroll-thin"
+          >
             {!trimmed && (
               <p className="px-3 py-6 text-center text-sm text-muted">
                 输入关键词开始搜索
               </p>
             )}
             {searching && hits.length === 0 && (
-              <p className="px-3 py-6 text-center text-sm text-muted">搜索中…</p>
+              <p className="px-3 py-6 text-center text-sm text-muted">
+                搜索中…
+              </p>
             )}
             {!searching && trimmed && hits.length === 0 && (
               <p className="px-3 py-6 text-center text-sm text-muted">
-                没有找到匹配的内容
+                {results.failed
+                  ? "搜索暂时不可用，请稍后重试"
+                  : "没有找到匹配的内容"}
               </p>
             )}
             {hits.map((hit, index) => (
@@ -173,7 +180,7 @@ export function SearchDialog() {
                 type="button"
                 role="option"
                 aria-selected={index === activeIndex}
-                onMouseEnter={() => setActive(index)}
+                onMouseMove={() => setActive(index)}
                 onClick={() => go(hit)}
                 className={[
                   "block w-full rounded-md px-3 py-2.5 text-left transition-colors",

@@ -807,11 +807,11 @@ a.bp-chip:hover {
   color: var(--fg);
   border-radius: 5px;
 }
-.bp-tool:is(:nth-child(3), :nth-child(7)) {
+.bp-tool:is(:nth-child(3), :nth-child(6)) {
   margin-left: 9px;
   position: relative;
 }
-.bp-tool:is(:nth-child(3), :nth-child(7))::before {
+.bp-tool:is(:nth-child(3), :nth-child(6))::before {
   content: "";
   position: absolute;
   left: -6px;
@@ -840,13 +840,14 @@ a.bp-chip:hover {
     gap: 0;
   }
   .bp-tool {
-    width: 9%;
+    width: calc((100% - 98px) / 9);
+    min-width: 25px;
     height: 34px;
   }
-  .bp-tool:is(:nth-child(3), :nth-child(7)) {
+  .bp-tool:is(:nth-child(3), :nth-child(6)) {
     margin-left: 4px;
   }
-  .bp-tool:is(:nth-child(3), :nth-child(7))::before {
+  .bp-tool:is(:nth-child(3), :nth-child(6))::before {
     left: -4px;
   }
 }

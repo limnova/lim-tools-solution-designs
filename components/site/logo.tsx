@@ -5,7 +5,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <Link
       href="/"
       className="group inline-flex items-center gap-2 rounded-[6px] text-heading no-underline"
-      aria-label="蓝本首页"
+      aria-label="蓝本文档"
     >
       <span className="grid size-6 place-items-center rounded-[6px] bg-heading text-bg transition-opacity group-hover:opacity-85">
         <svg

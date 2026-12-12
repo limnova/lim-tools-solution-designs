@@ -65,7 +65,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 
 | 路径 | 说明 |
 | --- | --- |
-| `/` | 首页：最新方案与文章、标签入口 |
+| `/` | 打开首篇已发布方案，无方案时打开首篇文章，无内容时进入方案列表 |
 | `/solutions` | 技术方案列表 |
 | `/solutions/[slug]` | 方案详情 |
 | `/articles` | 文章列表 |
@@ -79,6 +79,19 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 | `/admin/documents/[id]` | 编辑文档 |
 | `/api/search` | 搜索接口 |
 | `/api/auth/[...nextauth]` | Auth.js 路由 |
+
+## 文档代码块
+
+在编辑器工具栏中选择代码块语言，可将选中的文字包进代码围栏。也可以直接写 Markdown。阅读时可单独切换每个代码块的行号和自动换行，复制只包含源码。
+
+````markdown
+```sql title="orders.sql" showLineNumbers {2} caption="只查询已付款订单"
+SELECT id, total FROM orders
+WHERE status = 'paid';
+```
+````
+
+文件名、默认行号、高亮行和底部说明均可省略。未指定语言时按纯文本展示。常用别名包括 `python3`、`golang`、`postgresql`、`mysql` 和 `env`，其中数据库别名使用通用 SQL 高亮。
 
 ## 数据模型
 
