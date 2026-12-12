@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { documents, workingCopies } from "@/db/schema";
 import { requireAdmin, revalidateDocuments } from "@/lib/admin/access";
 import { workingCopySchema } from "@/lib/admin/validation";
+import { logChanges } from "@/lib/admin/activity";
 
 export async function autosaveAction(input: unknown) {
   await requireAdmin();
@@ -37,12 +38,15 @@ export async function recoverAction(form: FormData) {
   const inTrash = and(eq(documents.id, id), isNotNull(documents.deletedAt));
   if (operation === "discard") {
     await db.delete(workingCopies).where(eq(workingCopies.id, id));
-  } else if (operation === "purge") {
-    await db.delete(documents).where(inTrash);
   } else {
-    await db.update(documents).set({
-      deletedAt: null, updatedAt: new Date(), status: "draft", publishedAt: null,
-    }).where(inTrash);
+    await db.transaction(async (tx) => {
+      const rows = operation === "purge"
+        ? await tx.delete(documents).where(inTrash).returning()
+        : await tx.update(documents).set({
+            deletedAt: null, updatedAt: new Date(), status: "draft", publishedAt: null,
+          }).where(inTrash).returning();
+      await logChanges(tx, rows, operation);
+    });
   }
   revalidateDocuments();
 }

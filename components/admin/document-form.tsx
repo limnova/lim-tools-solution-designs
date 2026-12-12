@@ -1,6 +1,7 @@
 "use client";
 
 import { DeleteConfirm } from "./delete-confirm";
+import { PublicationReview } from "./publication-review";
 import { useAutosave } from "./use-autosave";
 import type { loadEditor } from "@/lib/admin/recovery";
 
@@ -47,6 +48,8 @@ export function DocumentForm({
 
   const deleteForm = useRef<HTMLFormElement>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const reviewed = useRef<HTMLInputElement>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const recovered = editor.fields;
   const [token] = useState(editor.token);
@@ -80,12 +83,12 @@ export function DocumentForm({
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        if (!pending) formRef.current?.requestSubmit();
+        if (!pending && !reviewOpen) formRef.current?.requestSubmit();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pending]);
+  }, [pending, reviewOpen]);
 
   function handleTitleChange(value: string) {
     setTitle(value);
@@ -155,7 +158,26 @@ export function DocumentForm({
 
   return (
     <div className="bp-editor space-y-5">
-      <form ref={formRef} action={formAction} className="space-y-5">
+      {reviewOpen && (
+        <PublicationReview items={[{ site, slug, title, type, content, summary }]}
+          onCancel={() => setReviewOpen(false)}
+          onConfirm={() => {
+            setReviewOpen(false);
+            if (!reviewed.current) return;
+            reviewed.current.value = "yes";
+            formRef.current?.requestSubmit();
+            reviewed.current.value = "";
+          }}
+        />
+      )}
+      <form ref={formRef} action={formAction} className="space-y-5"
+        onSubmit={(event) => {
+          if (status === "published" && reviewed.current?.value !== "yes") {
+            event.preventDefault();
+            setReviewOpen(true);
+          }
+        }}>
+        <input ref={reviewed} type="hidden" name="reviewed" defaultValue="" />
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="base" value={initial?.updatedAt ?? ""} />
         {initial && <input type="hidden" name="id" value={initial.id} />}

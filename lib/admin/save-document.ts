@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { documents, documentTags, tags, workingCopies } from "@/db/schema";
 import { archiveVersions } from "./recovery";
+import { logSave } from "./activity";
 import { slugifyTitle } from "@/lib/slug";
 import { buildMeta, type DocumentInput } from "./validation";
 
@@ -101,14 +102,15 @@ export async function saveDocument(data: DocumentInput, id: number | undefined, 
           .update(documents)
           .set(values)
           .where(eq(documents.id, id))
-          .returning({ id: documents.id })
+          .returning()
       : await tx
           .insert(documents)
           .values(values)
           .onConflictDoNothing({ target: [documents.site, documents.slug] })
-          .returning({ id: documents.id });
+          .returning();
     if (!row) return { error: `目标站点已使用路径「${slug}」。` } as const;
     await replaceTags(tx, row.id, data.tags);
+    await logSave(tx, row, previous);
     await tx.delete(workingCopies).where(and(
       eq(workingCopies.token, token),
       id ? eq(workingCopies.documentId, id) : isNull(workingCopies.documentId),

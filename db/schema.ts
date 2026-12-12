@@ -116,6 +116,23 @@ export type Document = typeof documents.$inferSelect;
 export type NewDocument = typeof documents.$inferInsert;
 export type Tag = typeof tags.$inferSelect;
 
+export const activityType = pgEnum("activity_type", [
+  "create", "edit", "publish", "withdraw", "move", "trash", "restore", "purge",
+]);
+
+// Preserve the target address and document number even after permanent deletion.
+export const activity = pgTable("document_activity", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  documentId: bigint("document_id", { mode: "number" }).notNull(),
+  action: activityType("action").notNull(),
+  title: text("title").notNull(),
+  site: documentSite("site").notNull(),
+  type: documentType("type").notNull(),
+  slug: text("slug").notNull(),
+  previousUrl: text("previous_url"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("document_activity_document_idx").on(table.documentId, table.id.desc())]);
+
 // Working copies may be incomplete. They never participate in publication queries.
 export type EditorFields = Pick<Document, "site" | "type" | "slug" | "title" | "summary" | "content" | "status"> & {
   tags: string;

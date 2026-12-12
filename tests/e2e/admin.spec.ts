@@ -4,6 +4,14 @@ import { siteOrigins } from "../../lib/sites";
 const email = process.env.ADMIN_EMAIL ?? "admin@blueprint.local";
 const password = process.env.ADMIN_PASSWORD ?? "blueprint-admin";
 
+async function confirmPublication(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "发布前复核" });
+  const confirm = dialog.getByRole("button", { name: "确认发布" });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("checkbox").check();
+  await confirm.click();
+}
+
 async function confirmDelete(page: Page) {
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
@@ -73,6 +81,7 @@ test("admin can create, publish and delete a document", async ({ page }) => {
   await page.goto(`/admin/documents/${id}`);
   await page.selectOption('select[name="status"]', "published");
   await page.getByRole("button", { name: "保存" }).click();
+  await confirmPublication(page);
   await expect(page.getByText("已保存")).toBeVisible();
 
   const published = await page.goto(`/articles/${slug}`);
@@ -127,6 +136,7 @@ test("an editor can reuse a slug across sites and move a publication safely", as
   await page.getByLabel("正文（Markdown）").fill("## 站点测试");
   const save = page.getByRole("button", { name: "保存", exact: true });
   await save.click();
+  await confirmPublication(page);
   await page.waitForURL(/\/admin\/documents\/\d+$/);
   const link = page.getByRole("link", { name: /查看前台/ });
   const companyUrl = siteOrigins.company + "/articles/" + slug;
@@ -140,15 +150,21 @@ test("an editor can reuse a slug across sites and move a publication safely", as
   await siteSelect.selectOption("personal");
   await expect(page.getByText(/原链接将失效/)).toBeVisible();
   await save.click();
+  await confirmPublication(page);
   await expect(page.getByText(/目标站点已使用路径/)).toBeVisible();
   const newSlug = "moved-" + Date.now();
   await page.locator('input[name="slug"]:visible').fill(newSlug);
   await save.click();
+  await confirmPublication(page);
   await expect(link).toHaveAttribute("href", siteOrigins.personal + "/articles/" + newSlug);
   await reader.goto(companyUrl);
   await expect(reader.getByText("这个页面不存在")).toBeVisible();
   await reader.goto("/articles/" + newSlug);
   await expect(reader.locator("h1")).toHaveText(title);
+  await reader.goto("/admin/activity");
+  const moved = reader.locator("article").filter({hasText: title}).filter({hasText: "地址变更"});
+  await expect(moved).toContainText(companyUrl);
+  await expect(moved).toContainText(newSlug);
   await page.getByRole("button", { name: "删除文档" }).click();
   await confirmDelete(page);
   await page.waitForURL("**/admin");
@@ -171,6 +187,7 @@ test("working copies, revisions and trash preserve content without publishing it
   await expect(body).toHaveValue("第一版内容");
   await page.selectOption('select[name="status"]', "published");
   await save.click();
+  await confirmPublication(page);
   await page.waitForURL(/\/admin\/documents\/\d+$/);
   const edit = page.url();
   await body.fill("第二版内容");
@@ -179,6 +196,7 @@ test("working copies, revisions and trash preserve content without publishing it
   await reader.goto("/solutions/" + slug);
   await expect(reader.locator("main")).toContainText("第一版内容");
   await save.click();
+  await confirmPublication(page);
   await expect(page.getByText("已保存", { exact: true })).toBeVisible();
   await page.goto(edit);
   await page.getByText(/历史版本/).click();
@@ -187,6 +205,7 @@ test("working copies, revisions and trash preserve content without publishing it
   await reader.reload();
   await expect(reader.locator("main")).toContainText("第二版内容");
   await save.click();
+  await confirmPublication(page);
   await expect(page.getByText("已保存", { exact: true })).toBeVisible();
   await reader.reload();
   await expect(reader.locator("main")).toContainText("第一版内容");
@@ -343,6 +362,21 @@ test("tag collisions roll back saves, and bulk changes affect selected documents
   await expect(row).toHaveCount(1);
   await row.getByRole("checkbox").check();
   await page.getByRole("button", { name: "批量发布" }).click();
+  await expect(page.getByRole("dialog")).toContainText("个人站 · 1 篇");
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(row.getByText("草稿", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "批量发布" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const other = await page.context().newPage();
+  await other.goto((await row.getByText("编辑").getAttribute("href"))!);
+  await other.getByLabel("正文（Markdown）").fill("## 修改后的文档");
+  await other.getByRole("button", { name: "保存", exact: true }).click();
+  await expect(other.getByText("已保存", { exact: true })).toBeVisible();
+  await other.close();
+  await confirmPublication(page);
+  await expect(page.getByText(/待发布内容已变化/)).toBeVisible();
+  await page.getByRole("button", { name: "批量发布" }).click();
+  await confirmPublication(page);
   await expect(row.getByText("已发布")).toBeVisible();
   await row.getByRole("checkbox").check();
   await page.getByRole("button", { name: "批量删除" }).click();

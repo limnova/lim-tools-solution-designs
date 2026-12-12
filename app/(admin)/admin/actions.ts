@@ -2,6 +2,10 @@
 import { and, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { archiveVersions } from "@/lib/admin/recovery";
+import { createHash } from "node:crypto";
+import { logChanges } from "@/lib/admin/activity";
+import type { BatchReview } from "@/lib/admin/publication";
+import type { Document } from "@/db/schema";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { documents } from "@/db/schema";
@@ -21,6 +25,8 @@ async function submit(
 ): Promise<DocumentFormState> {
   const parsed = parseDocumentForm(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error.issues) };
+  if (parsed.data.status === "published" && formData.get("reviewed") !== "yes")
+    return { error: "请先完成发布复核。" };
   const token = z.uuid().safeParse(formData.get("token"));
   if (!token.success) return { error: "请刷新编辑器后重试。" };
   const base = String(formData.get("base") ?? "");
@@ -72,9 +78,29 @@ function affected(count: number) {
   return { ok: true, count, error: undefined };
 }
 
+function reviewSignature(rows: Document[]) {
+  return createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+}
+
+export async function reviewPublicationAction(rawIds: number[]): Promise<BatchReview | null> {
+  await requireAdmin();
+  const ids = documentIds.safeParse(rawIds);
+  if (!ids.success) return null;
+  const rows = await db.select().from(documents).where(and(
+    inArray(documents.id, ids.data), isNull(documents.deletedAt), ne(documents.status, "published"),
+  )).orderBy(documents.id);
+  if (!rows.length) return null;
+  return {
+    items: rows.map(({ id, title, site, slug, type, content, summary }) =>
+      ({ id, title, site, slug, type, content, summary })),
+    signature: reviewSignature(rows),
+  };
+}
+
 export async function batchUpdateDocumentsStatusAction(
   rawIds: number[],
   nextStatus: "draft" | "published",
+  signature?: string,
 ) {
   await requireAdmin();
   const ids = documentIds.safeParse(rawIds);
@@ -84,7 +110,9 @@ export async function batchUpdateDocumentsStatusAction(
     const selected = await tx.select().from(documents)
       .where(and(inArray(documents.id, ids.data), isNull(documents.deletedAt), ne(documents.status, status.data)))
       .orderBy(documents.id).for("update");
+    if (status.data === "published" && signature !== reviewSignature(selected)) return null;
     await archiveVersions(tx, selected);
+    await logChanges(tx, selected, status.data === "published" ? "publish" : "withdraw");
     return tx.update(documents).set({
       status: status.data,
       publishedAt: status.data === "published" ? sql`now()` : null,
@@ -92,6 +120,7 @@ export async function batchUpdateDocumentsStatusAction(
     }).where(inArray(documents.id, selected.map((row) => row.id)))
       .returning({ id: documents.id });
   });
+  if (!rows) return { ...invalid, error: "待发布内容已变化，请重新复核。" };
   if (!rows.length) return { ...invalid, error: "没有可更改状态的文档。" };
   return affected(rows.length);
 }
@@ -105,6 +134,7 @@ export async function batchDeleteDocumentsAction(rawIds: number[]) {
       .where(and(inArray(documents.id, ids.data), isNull(documents.deletedAt)))
       .orderBy(documents.id).for("update");
     await archiveVersions(tx, selected);
+    await logChanges(tx, selected, "trash");
     return tx.update(documents)
       .set({ deletedAt: new Date(), status: "draft", publishedAt: null, updatedAt: new Date() })
       .where(inArray(documents.id, selected.map((row) => row.id)))

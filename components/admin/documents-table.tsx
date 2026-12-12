@@ -1,6 +1,8 @@
 "use client";
 
 import { DeleteConfirm } from "./delete-confirm";
+import { PublicationReview } from "./publication-review";
+import type { BatchReview } from "@/lib/admin/publication";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -15,6 +17,7 @@ import {
 import {
   batchDeleteDocumentsAction,
   batchUpdateDocumentsStatusAction,
+  reviewPublicationAction,
 } from "@/app/(admin)/admin/actions";
 import type { AdminDocumentSummary, AdminShellData } from "@/lib/admin/types";
 import { documentsHref, DOC_TYPES, type Filters } from "@/lib/admin/filters";
@@ -62,6 +65,7 @@ function Results({ docs, page, total, filters: f }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [selection, setSelection] = useState<number[]>([]);
+  const [review, setReview] = useState<BatchReview>();
   const [feedback, setFeedback] = useState<{
     error?: string;
     message: string;
@@ -80,16 +84,23 @@ function Results({ docs, page, total, filters: f }: Props) {
   function mutate(
     operation: "published" | "draft" | "delete",
     doc?: AdminDocumentSummary,
+    approved?: BatchReview,
   ) {
-    const ids = doc ? [doc.id] : selection;
+    const ids = approved ? approved.items.map((item) => item.id!) : doc ? [doc.id] : selection;
     if (!ids.length || pending) return;
     setFeedback(undefined);
     startTransition(async () => {
       try {
+        if (operation === "published" && !approved) {
+          const result = await reviewPublicationAction(ids);
+          if (result) setReview(result);
+          else setFeedback({ error: "empty", message: "所选文档中没有可发布的草稿。" });
+          return;
+        }
         const result =
           operation === "delete"
             ? await batchDeleteDocumentsAction(ids)
-            : await batchUpdateDocumentsStatusAction(ids, operation);
+            : await batchUpdateDocumentsStatusAction(ids, operation, approved?.signature);
         if (result.ok) toggle(ids, false);
         const verb = { published: "发布", draft: "转为草稿", delete: "删除" }[
           operation
@@ -112,6 +123,15 @@ function Results({ docs, page, total, filters: f }: Props) {
     router.push(documentsHref({ ...f, ...patch }), { scroll: false });
   return (
     <section className="bp-panel" aria-busy={pending}>
+      {review && (
+        <PublicationReview items={review.items}
+          onCancel={() => setReview(undefined)}
+          onConfirm={() => {
+            setReview(undefined);
+            mutate("published", undefined, review);
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div className="flex items-center gap-3">
           <h2 className="font-semibold text-heading">文档列表</h2>
