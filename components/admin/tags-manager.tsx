@@ -187,8 +187,8 @@ export function TagsManager({ tags }: { tags: AdminTagItem[] }) {
           className={[
             "flex items-center justify-between rounded-[10px] border px-4 py-2.5 text-[13px]",
             feedback.kind === "error"
-              ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400"
-              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+              ? "border-red-500/30 bg-red-500/10 text-red-700"
+              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700",
           ].join(" ")}
         >
           <span>{feedback.text}</span>

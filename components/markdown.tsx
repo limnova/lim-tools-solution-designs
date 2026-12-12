@@ -9,10 +9,7 @@ import { remarkCodeFences } from "@/lib/code-fences";
 import { CodeBlock } from "./code-block";
 
 const prettyCodeOptions: PrettyCodeOptions = {
-  theme: {
-    light: "github-light-default",
-    dark: "github-dark-default",
-  },
+  theme: "github-light-default",
   keepBackground: false,
   defaultLang: { block: "plaintext" },
   // CSS handles the grid so blank lines are not padded with spaces on copy.

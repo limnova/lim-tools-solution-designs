@@ -25,6 +25,20 @@ test("solution detail renders the table of contents and code blocks", async ({
   ).toBeVisible();
 });
 
+test("the reader and syntax highlighting stay light with a dark system preference", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/solutions/payment-platform");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
+  const code = page.locator("pre code").first();
+  await expect(code).toHaveAttribute("data-theme", "github-light-default");
+  await expect(code.locator("span[style*='color:']").first()).toBeVisible();
+});
+
 test("search API matches Chinese keywords", async ({ request }) => {
   const response = await request.get("/api/search?q=支付");
 

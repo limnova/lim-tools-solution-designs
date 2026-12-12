@@ -270,9 +270,9 @@ export function AdminCommandSearch() {
                     className={[
                       "shrink-0 rounded-full px-2 py-0.5 text-[11px]",
                       item.isDraft
-                        ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                        ? "bg-amber-500/10 text-amber-700"
                         : item.id.startsWith("doc-")
-                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                          ? "bg-emerald-500/10 text-emerald-700"
                           : "bg-control-1 text-muted",
                     ].join(" ")}
                   >

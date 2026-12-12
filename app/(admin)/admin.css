@@ -14,26 +14,6 @@
     sans-serif;
   color: var(--fg);
 }
-[data-theme="dark"] .bp-admin {
-  --primary: #1668dc;
-  --accent: #69b1ff;
-  --canvas: #101318;
-  --bg: #191d24;
-  --border: #303641;
-  --input-border: #424a57;
-  --tint: #142e4d;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .bp-admin {
-    --primary: #1668dc;
-    --accent: #69b1ff;
-    --canvas: #101318;
-    --bg: #191d24;
-    --border: #303641;
-    --input-border: #424a57;
-    --tint: #142e4d;
-  }
-}
 .bp-admin button,
 .bp-admin select {
   cursor: pointer;

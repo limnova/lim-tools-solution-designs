@@ -46,7 +46,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
       {state.error && (
         <p
           role="alert"
-          className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-[13px] text-red-600 dark:text-red-400"
+          className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-[13px] text-red-600"
         >
           {state.error}
         </p>

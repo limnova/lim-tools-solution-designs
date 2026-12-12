@@ -163,8 +163,8 @@ export function DocumentForm({
                     className={[
                       "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px]",
                       status === "published"
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                        : "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                        ? "bg-emerald-500/10 text-emerald-700"
+                        : "bg-amber-500/10 text-amber-700",
                     ].join(" ")}
                   >
                     <span
@@ -238,7 +238,7 @@ export function DocumentForm({
         {state.error && (
           <p
             role="alert"
-            className="rounded-[10px] border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-[13px] text-red-600 dark:text-red-400"
+            className="rounded-[10px] border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-[13px] text-red-600"
           >
             {state.error}
           </p>

@@ -113,7 +113,12 @@ test("admin pages redirect anonymous visitors to login", async ({ page }) => {
 test("admin console supports dashboard, document filtering, and tag management", async ({
   page,
 }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await login(page);
+  await expect(page.locator(".bp-admin")).toHaveCSS(
+    "background-color",
+    "rgb(245, 247, 250)",
+  );
 
   await expect(
     page.getByRole("heading", { level: 1, name: "工作台" }),

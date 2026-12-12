@@ -20,7 +20,6 @@ import {
   Plus,
 } from "lucide-react";
 import { logoutAction } from "@/app/(admin)/actions";
-import { ThemeToggle } from "@/components/theme-toggle";
 import type { AdminShellData } from "@/lib/admin/types";
 import { AdminCommandSearch } from "./admin-command-search";
 
@@ -228,7 +227,6 @@ export function AdminShell({
           </Suspense>
           <div className="ml-auto flex items-center gap-2 sm:gap-4">
             <AdminCommandSearch />
-            <ThemeToggle />
             <span className="hidden h-5 w-px bg-border sm:block" />
             <span className="bp-avatar" title={userEmail}>
               {userEmail[0]?.toUpperCase()}
