@@ -17,19 +17,11 @@
 
 ## 项目技能
 
-按任务选择 `.agents/skills/<名称>/SKILL.md`，只加载相关技能和引用。来源与调用示例见 [技能清单](.agents/skills/README.md)。
+在 lim-tools 工作区，`.agents` 是指向 `../.agents` 的本地相对链接。共享技能的来源和示例见 `.agents/skills/README.md`。单独克隆时如无共享目录，直接按本文件和本地 Next.js 文档开发。
 
-| 任务 | 使用的技能 |
-| --- | --- |
-| 编写、审查代码，明确假设与验收条件 | `karpathy-guidelines` |
-| 改善命名、可读性、错误处理和测试质量 | `clean-code` |
-| 在测试保护下做保持行为不变的重构 | `refactoring-patterns` |
-| 设计模块接口、职责与测试边界 | `codebase-design` |
-| 仅在用户明确要求架构扫描时使用 | `improve-codebase-architecture` |
-| 修改 PostgreSQL 表结构、SQL、迁移、索引或 RLS 前，或排查数据库问题时 | `supabase-postgres-best-practices` |
-| 编写、审查或优化 React 与 Next.js 页面、数据获取和渲染 | `vercel-react-best-practices` |
-| 设计可复用组件、组合方式和状态共享接口 | `vercel-composition-patterns` |
-| 基于已部署项目的指标分析 Vercel 成本与性能 | `vercel-optimize` |
+- 组件组合和共享状态参考 `vercel-composition-patterns`，渲染与数据获取参考 `vercel-react-best-practices`。
+- 页面交互验证使用 `next-dev-loop`，首屏包体与依赖分析使用 `next-bundle-optimizer`。
+- 网页整体性能诊断使用 `performance`，LCP、INP、CLS 专项诊断使用 `core-web-vitals`。
 
 <!-- BEGIN:nextjs-agent-rules -->
 
