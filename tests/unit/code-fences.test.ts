@@ -5,7 +5,7 @@ import { remarkCodeFences } from "@/lib/code-fences";
 import { codeLanguages } from "@/lib/code-languages";
 
 describe("code fences", () => {
-  it("offers only known languages or plaintext in the editor", () => {
+  it("uses supported language labels for code blocks", () => {
     for (const lang of Object.keys(codeLanguages)) {
       if (lang !== "plaintext")
         expect(Object.hasOwn(bundledLanguages, lang), lang).toBe(true);

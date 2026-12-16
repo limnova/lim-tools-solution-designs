@@ -544,7 +544,7 @@ body {
   display: none;
 }
 
-/* Plain <pre> fallback (used in client-side MarkdownPreview). */
+/* Plain <pre> fallback. */
 .doc-prose > pre {
   margin: 1.25rem 0 1.5rem;
   padding: 0.75rem 0.875rem;

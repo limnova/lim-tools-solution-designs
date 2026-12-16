@@ -5,13 +5,13 @@
 ## 调用示例
 
 - `$karpathy-guidelines` 先列出复现步骤和验收条件，再修复搜索框的键盘操作。
-- `$clean-code` 审查后台表单的命名和错误处理。
-- `$refactoring-patterns` 用现有测试保护行为，消除文档编辑中的重复校验。
-- `$codebase-design` 评估文档查询和缓存失效逻辑的职责划分。
-- `$improve-codebase-architecture` 扫描写作后台，给出架构改进报告。
-- `$supabase-postgres-best-practices` 检查公开文章分页查询的索引。
+- `$clean-code` 审查搜索组件的命名和键盘操作。
+- `$refactoring-patterns` 用现有测试保护行为，消除列表页面中的重复布局。
+- `$codebase-design` 评估文档展示与示例数据的职责划分。
+- `$improve-codebase-architecture` 扫描阅读页面，给出架构改进报告。
+- `$supabase-postgres-best-practices` 需要接入数据库时，检查分页查询的索引。
 - `$vercel-react-best-practices` 评估详情页的数据获取和渲染性能。
-- `$vercel-composition-patterns` 设计可组合的后台筛选组件。
+- `$vercel-composition-patterns` 设计可组合的导航组件。
 - `$vercel-optimize` 根据部署指标排查 Vercel 成本。需要已登录的 Vercel CLI 53+ 和已关联的项目。
 
 ## 版本与维护

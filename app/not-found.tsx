@@ -11,7 +11,7 @@ export default function NotFound() {
           这个页面不存在
         </h1>
         <p className="mt-2 text-sm text-muted">
-          链接可能已经失效，或者文档还没有发布。
+          请检查链接，或返回文档重新选择。
         </p>
         <Link
           href="/"

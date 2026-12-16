@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { extractHeadings, formatDate, readingTime } from "@/lib/markdown";
-import { slugifyTitle } from "@/lib/slug";
 
 describe("extractHeadings", () => {
   it("only returns h2 and h3 headings", () => {
@@ -51,17 +50,5 @@ describe("formatDate", () => {
     expect(formatDate("2026-12-01T09:00:00.000Z")).toContain("2026");
     expect(formatDate("not-a-date")).toBe("");
     expect(formatDate(null)).toBe("");
-  });
-});
-
-describe("slugifyTitle", () => {
-  it("slugifies latin titles", () => {
-    expect(slugifyTitle("Payment Platform")).toBe("payment-platform");
-  });
-
-  it("transliterates Chinese titles to a URL-safe slug", () => {
-    const slug = slugifyTitle("支付平台重构");
-    expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-    expect(slug.length).toBeGreaterThan(0);
   });
 });

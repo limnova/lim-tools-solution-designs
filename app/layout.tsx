@@ -23,9 +23,6 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
   title: {
     default: "蓝本 · 技术方案与文章",
     template: "%s · 蓝本",

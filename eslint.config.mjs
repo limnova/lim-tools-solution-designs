@@ -12,9 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Vendored skills and generated migrations are not app code.
+    // Vendored skills are not app code.
     ".agents/skills/**",
-    "drizzle/**",
   ]),
 ]);
 

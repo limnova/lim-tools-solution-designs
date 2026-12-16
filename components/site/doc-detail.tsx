@@ -1,123 +1,48 @@
 import Link from "next/link";
-import { io } from "next/cache";
 import { Markdown } from "@/components/markdown";
-import type { DocumentRecord } from "@/lib/docs";
-import { formatDate, readingTime } from "@/lib/markdown";
-import type { NavDocument } from "@/lib/navigation";
+import { extractHeadings, formatDate, readingTime } from "@/lib/markdown";
+import type { MockDocument, MockSection } from "@/mocks/documents";
 import { DocLayout } from "./doc-layout";
-import type { TocHeading } from "./toc";
 
-const typeLabel = {
-  solution: "技术方案",
-  article: "文章",
-} as const;
-
-const typeHref = {
-  solution: "/solutions",
-  article: "/articles",
-} as const;
-
-function hrefFor(doc: NavDocument) {
-  return `/${doc.type === "solution" ? "solutions" : "articles"}/${doc.slug}`;
-}
-
-export async function DocDetail({
+export function DocDetail({
+  section,
   doc,
-  headings,
-  prev,
-  next,
+  content,
 }: {
-  doc: DocumentRecord;
-  headings: TocHeading[];
-  prev?: NavDocument;
-  next?: NavDocument;
+  section: MockSection;
+  doc: MockDocument;
+  content: string;
 }) {
-  // Shiki's highlighter reads the current time; render the article on request.
-  await io();
-  const minutes = readingTime(doc.content);
-
-  const solutionFacts =
-    doc.type === "solution"
-      ? [doc.meta.version, doc.meta.phase].filter(
-          (value): value is string => Boolean(value),
-        )
-      : [];
+  const index = section.docs.findIndex((entry) => entry.href === doc.href);
+  const prev = section.docs[index - 1];
+  const next = section.docs[index + 1];
 
   return (
-    <DocLayout headings={headings}>
+    <DocLayout headings={extractHeadings(content)}>
       <header className="mb-7 wrap-anywhere border-b border-border pb-6">
         <h1 className="text-[27px] sm:text-[31px] font-semibold leading-[1.32] tracking-[-0.02em] text-balance text-heading">
           {doc.title}
         </h1>
-
-        {doc.summary && (
-          <p className="mt-3 text-base leading-7 text-muted">
-            {doc.summary}
-          </p>
-        )}
-
+        <p className="mt-3 text-base leading-7 text-muted">{doc.summary}</p>
         <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] leading-5 text-muted">
           <Link
-            href={typeHref[doc.type]}
+            href={section.href}
             className="text-fg transition-colors hover:underline underline-offset-[3px] decoration-1 decoration-muted-strong"
           >
-            {typeLabel[doc.type]}
+            {section.title}
           </Link>
-
-          {doc.tags.map((tag) => (
-            <span key={tag.slug} className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="text-control-3">
-                /
-              </span>
-              <Link
-                href={`/tags/${tag.slug}`}
-                className="transition-colors hover:text-fg hover:underline underline-offset-[3px] decoration-1 decoration-muted-strong"
-              >
-                #{tag.name}
-              </Link>
-            </span>
-          ))}
-
-          {doc.meta.project && (
-            <Link href={"/projects?name=" + encodeURIComponent(doc.meta.project)}
-              className="text-accent hover:underline">{doc.meta.project}</Link>
-          )}
-          {solutionFacts.map((fact, index) => (
-            <span key={`${fact}-${index}`} className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="text-control-3">
-                ·
-              </span>
-              <span>{fact}</span>
-            </span>
-          ))}
-
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="text-control-3">
-              ·
-            </span>
-            <time
-              dateTime={doc.publishedAt ?? doc.updatedAt}
-              className="tabular-nums"
-            >
-              {formatDate(doc.publishedAt ?? doc.updatedAt)}
-            </time>
-          </span>
-
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="text-control-3">
-              ·
-            </span>
-            <span>约 {minutes} 分钟</span>
-          </span>
+          <span aria-hidden="true" className="text-control-3">/</span>
+          <span>#{doc.tag}</span>
+          <span aria-hidden="true" className="text-control-3">·</span>
+          <time dateTime={doc.date} className="tabular-nums">
+            {formatDate(doc.date)}
+          </time>
+          <span aria-hidden="true" className="text-control-3">·</span>
+          <span>约 {readingTime(content)} 分钟</span>
         </div>
-        {doc.solution && (
-          <p className="mt-3 text-sm text-muted">
-            关联方案 · <Link className="text-accent hover:underline" href={`/solutions/${doc.solution.slug}`}>{doc.solution.title}</Link>
-          </p>
-        )}
       </header>
 
-      <Markdown content={doc.content} />
+      <Markdown content={content} />
 
       {(prev || next) && (
         <nav
@@ -126,7 +51,7 @@ export async function DocDetail({
         >
           {prev ? (
             <Link
-              href={hrefFor(prev)}
+              href={prev.href}
               className="group rounded-[12px] border border-border bg-bg p-4 transition-colors hover:border-control-3 hover:bg-surface-2"
             >
               <span className="text-[12px] text-muted">← 上一篇</span>
@@ -139,7 +64,7 @@ export async function DocDetail({
           )}
           {next && (
             <Link
-              href={hrefFor(next)}
+              href={next.href}
               className="group rounded-[12px] border border-border bg-bg p-4 text-right transition-colors hover:border-control-3 hover:bg-surface-2"
             >
               <span className="text-[12px] text-muted">下一篇 →</span>

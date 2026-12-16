@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { cacheLife } from "next/cache";
 import { MarkdownAsync, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
@@ -65,6 +66,10 @@ const markdownComponents: Components = {
 };
 
 export async function Markdown({ content }: { content: string }) {
+  "use cache";
+  // Prerender Shiki's output with the local Markdown.
+  cacheLife("max");
+
   return (
     <div className="doc-prose">
       <MarkdownAsync

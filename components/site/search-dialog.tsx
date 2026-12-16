@@ -4,37 +4,24 @@ import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
-import type { DocType } from "@/lib/navigation";
+import { sections, type MockDocument } from "@/mocks/documents";
 
-type SearchHit = {
-  slug: string;
-  type: DocType;
-  title: string;
-  summary: string;
-};
-
-type Results = {
-  query: string;
-  hits: SearchHit[];
-  failed?: boolean;
-};
-
-const emptyResults: Results = { query: "", hits: [] };
-
-function hrefFor(hit: SearchHit) {
-  return `/${hit.type === "solution" ? "solutions" : "articles"}/${hit.slug}`;
-}
+const entries = sections.flatMap((section) =>
+  section.docs.map((doc) => ({ ...doc, section: section.title })),
+);
 
 export function SearchDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Results>(emptyResults);
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const trimmed = query.trim();
-  const hits = results.query === trimmed ? results.hits : [];
-  const searching = trimmed.length > 0 && results.query !== trimmed;
+  const trimmed = query.trim().toLowerCase();
+  const hits = trimmed
+    ? entries.filter(({ title, summary, tag }) =>
+        [title, summary, tag].some((text) => text.toLowerCase().includes(trimmed)),
+      )
+    : [];
   const activeIndex = hits.length > 0 ? Math.min(active, hits.length - 1) : 0;
 
   useEffect(() => {
@@ -48,43 +35,17 @@ export function SearchDialog() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  useEffect(() => {
-    if (!open || !trimmed) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await fetch(
-          `/api/search?q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal },
-        );
-        if (!response.ok) throw new Error("search failed");
-        const data = (await response.json()) as { hits?: SearchHit[] };
-        if (controller.signal.aborted) return;
-        setResults({ query: trimmed, hits: data.hits ?? [] });
-        setActive(0);
-      } catch {
-        if (!controller.signal.aborted)
-          setResults({ query: trimmed, hits: [], failed: true });
-      }
-    }, 180);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [open, trimmed]);
-
   function handleOpenChange(next: boolean) {
     setOpen(next);
     if (!next) {
       setQuery("");
-      setResults(emptyResults);
       setActive(0);
     }
   }
 
-  function go(hit: SearchHit) {
+  function go(hit: MockDocument) {
     handleOpenChange(false);
-    router.push(hrefFor(hit));
+    router.push(hit.href);
   }
 
   function onInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -107,11 +68,11 @@ export function SearchDialog() {
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger
         aria-label="搜索文档"
-        className="-ml-2 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[13.5px] text-heading transition-colors hover:bg-control-1"
+        className="inline-flex size-8 cursor-pointer items-center justify-center gap-1.5 rounded-md text-[13.5px] text-heading transition-colors hover:bg-control-1 lg:-ml-2 lg:h-7 lg:w-auto lg:px-2"
       >
-        <Search size={14} />
-        搜索
-        <kbd className="rounded border border-border px-1.5 py-px text-[11px] text-muted">
+        <Search aria-hidden="true" className="size-4 lg:size-3.5" />
+        <span className="hidden lg:inline">搜索</span>
+        <kbd className="hidden rounded border border-border px-1.5 py-px text-[11px] text-muted lg:inline">
           Ctrl K
         </kbd>
       </Dialog.Trigger>
@@ -161,21 +122,14 @@ export function SearchDialog() {
                 输入关键词开始搜索
               </p>
             )}
-            {searching && hits.length === 0 && (
+            {trimmed && hits.length === 0 && (
               <p className="px-3 py-6 text-center text-sm text-muted">
-                搜索中…
-              </p>
-            )}
-            {!searching && trimmed && hits.length === 0 && (
-              <p className="px-3 py-6 text-center text-sm text-muted">
-                {results.failed
-                  ? "搜索暂时不可用，请稍后重试"
-                  : "没有找到匹配的内容"}
+                没有找到匹配的内容
               </p>
             )}
             {hits.map((hit, index) => (
               <button
-                key={`${hit.type}-${hit.slug}`}
+                key={hit.href}
                 id={`search-hit-${index}`}
                 type="button"
                 role="option"
@@ -189,7 +143,7 @@ export function SearchDialog() {
               >
                 <span className="flex items-center gap-2">
                   <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted">
-                    {hit.type === "solution" ? "方案" : "文章"}
+                    {hit.section}
                   </span>
                   <span className="truncate text-sm font-medium text-fg">
                     {hit.title}

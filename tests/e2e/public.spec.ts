@@ -1,45 +1,72 @@
 import { expect, test } from "@playwright/test";
-import { siteOrigins } from "../../lib/sites";
+import { sections } from "../../mocks/documents";
 
-test("each hostname serves its own navigation, search, tags and metadata", async ({
-  page,
-  request,
-}) => {
-  const { company, personal } = siteOrigins;
-  await page.goto(company);
-  await page.waitForURL(company + "/solutions/event-driven-orders");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("订单事件化改造");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", page.url());
-  await expect(page).toHaveTitle(/公司站/);
-  await expect(page.getByRole("link", { name: "支付平台重构" })).toHaveCount(0);
-  await page.goto(company + "/solutions/payment-platform");
-  await expect(page.getByText("这个页面不存在")).toBeVisible();
-  await page.goto(personal + "/tags/frontend");
-  await expect(page.getByText("这个页面不存在")).toBeVisible();
-  await page.goto(company + "/tags/frontend");
-  await expect(page.locator("main")).toContainText("Next.js 缓存组件实践");
-  await page.goto(company + "/search?q=支付平台重构");
-  await expect(page.getByText("没有找到匹配的内容。")).toBeVisible();
-
-  for (const [origin, own, other] of [
-    [company, "event-driven-orders", "payment-platform"],
-    [personal, "payment-platform", "event-driven-orders"],
+test("removed routes return 404 without redirecting", async ({ request }) => {
+  for (const path of [
+    "/admin",
+    "/admin/documents",
+    "/login",
+    "/api/auth/session",
+    "/api/admin/export",
+    "/api/admin/search",
+    "/api/search?q=test",
+    "/api/assets/123",
+    "/projects",
+    "/tags",
+    "/search",
   ]) {
-    const headers = { host: new URL(origin).host };
-    const sitemap = await (await request.get("/sitemap.xml", { headers })).text();
-    expect(sitemap).toContain(origin + "/solutions/" + own);
-    expect(sitemap).not.toContain(other);
-    const robots = await (await request.get("/robots.txt", { headers })).text();
-    expect(robots).toContain(origin + "/sitemap.xml");
-    const search = await request.get("/api/search?q=订单事件化改造", { headers });
-    const { hits } = await search.json();
-    expect(hits.map((hit: { slug: string }) => hit.slug)).toEqual(
-      origin === company ? ["event-driven-orders"] : [],
-    );
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
+  }
+  for (const path of ["/login", "/admin", "/api/auth/callback/credentials"]) {
+    const response = await request.post(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
   }
 });
 
-test("root opens the first published solution", async ({ page }) => {
+test("each list links to its mock details and adjacent pages", async ({ page }) => {
+  for (const section of sections) {
+    await page.goto(section.href);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(section.title);
+    await expect(main.getByRole("link")).toHaveCount(section.docs.length);
+    const [first, second] = section.docs;
+    await main.getByRole("link").filter({ hasText: first.title }).click();
+    await expect(page).toHaveURL(first.href);
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(first.title);
+    await main.getByRole("link", { name: /下一篇/ }).click();
+    await expect(page).toHaveURL(second.href);
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(second.title);
+    await main.getByRole("link", { name: /上一篇/ }).click();
+    await expect(page).toHaveURL(first.href);
+  }
+});
+
+test("mobile navigation and local search work without an API", async ({ page }) => {
+  const apiRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) {
+      apiRequests.push(request.url());
+    }
+  });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "打开导航" }).click();
+  const drawer = page.getByRole("dialog", { name: "站点导航" });
+  await drawer.getByRole("link", { name: "文章", exact: true }).click();
+  await expect(page).toHaveURL("/articles");
+  await expect(drawer).toBeHidden();
+  await page.getByRole("button", { name: "搜索文档" }).click();
+  const input = page.getByRole("combobox", { name: "搜索关键词" });
+  await input.fill("不会匹配的内容");
+  await expect(page.getByText("没有找到匹配的内容")).toBeVisible();
+  await input.fill("  POSTGRES ");
+  await page.getByRole("option", { name: /执行计划/ }).click();
+  await expect(page).toHaveURL("/articles/reading-postgres-explain");
+  expect(apiRequests).toEqual([]);
+});
+
+test("root opens the first mock solution", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/solutions\/payment-platform$/);
   await expect(
@@ -78,21 +105,9 @@ test("the reader and syntax highlighting stay light with a dark system preferenc
   await expect(code.locator("span[style*='color:']").first()).toBeVisible();
 });
 
-test("search API matches Chinese keywords", async ({ request }) => {
-  const response = await request.get("/api/search?q=支付");
-
-  expect(response.ok()).toBeTruthy();
-  const payload = (await response.json()) as {
-    hits: Array<{ title: string; slug: string }>;
-  };
-  expect(payload.hits[0]?.title).toContain("支付");
-  expect(payload.hits[0]?.slug).toBe("payment-platform");
-});
-
 test("unknown documents render the not-found page", async ({ page }) => {
-  // With Cache Components, a streamed notFound keeps the 200 shell status but
-  // renders the not-found UI and adds a noindex tag.
-  await page.goto("/solutions/does-not-exist");
+  const response = await page.goto("/solutions/does-not-exist");
+  expect(response?.status()).toBe(404);
   await expect(page.getByText("这个页面不存在")).toBeVisible();
 });
 

@@ -2,14 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { Navigation, NavDocument } from "@/lib/navigation";
-
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-const groupLabel =
-  "py-[3px] text-[13.5px] leading-[22px] font-normal text-muted";
+import { sections, type MockDocument } from "@/mocks/documents";
 
 const itemBase =
   "block -ml-2 rounded-[6px] px-2 py-[3px] text-[14px] leading-6 transition-colors";
@@ -20,8 +13,8 @@ const activeItem =
 const inactiveItem =
   "text-fg hover:text-heading hover:underline underline-offset-[2px] decoration-1 decoration-heading";
 
-function DocLink({ doc, pathname }: { doc: NavDocument; pathname: string }) {
-  const href = `/${doc.type === "solution" ? "solutions" : "articles"}/${doc.slug}`;
+function DocLink({ doc, pathname }: { doc: MockDocument; pathname: string }) {
+  const { href } = doc;
   const active = pathname === href;
 
   return (
@@ -62,47 +55,21 @@ function SectionLink({
   );
 }
 
-export function NavTree({ nav }: { nav: Navigation }) {
+export function NavTree() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-col" aria-label="站点导航">
-      <div>
-        <SectionLink href="/solutions" label="技术方案" pathname={pathname} />
-        <div className="mt-0.5 flex flex-col">
-          {nav.solutions.map((doc) => (
-            <DocLink key={doc.slug} doc={doc} pathname={pathname} />
-          ))}
+    <nav className="flex flex-col gap-5" aria-label="站点导航">
+      {sections.map((section) => (
+        <div key={section.href}>
+          <SectionLink href={section.href} label={section.title} pathname={pathname} />
+          <div className="mt-0.5 flex flex-col">
+            {section.docs.map((doc) => (
+              <DocLink key={doc.href} doc={doc} pathname={pathname} />
+            ))}
+          </div>
         </div>
-      </div>
-
-      <div className="mt-5">
-        <SectionLink href="/articles" label="文章" pathname={pathname} />
-        <div className="mt-0.5 flex flex-col">
-          {nav.articles.map((doc) => (
-            <DocLink key={doc.slug} doc={doc} pathname={pathname} />
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-5">
-        <p className={groupLabel}>索引</p>
-        <SectionLink href="/projects" label="项目目录" pathname={pathname} />
-        <Link
-          href="/tags"
-          aria-current={isActive(pathname, "/tags") ? "page" : undefined}
-          className={[
-            itemBase,
-            "flex items-center justify-between",
-            isActive(pathname, "/tags") ? activeItem : inactiveItem,
-          ].join(" ")}
-        >
-          <span>标签</span>
-          <span className="text-[12px] tabular-nums text-muted">
-            {nav.tags.length}
-          </span>
-        </Link>
-      </div>
+      ))}
     </nav>
   );
 }
