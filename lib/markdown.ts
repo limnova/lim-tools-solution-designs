@@ -56,4 +56,4 @@ export function extractHeadings(markdown: string): TocHeading[] {
   return headings;
 }
 
-export {formatDate,readingTime} from "./document-text";
+export { formatDate, readingTime } from "./document-text";

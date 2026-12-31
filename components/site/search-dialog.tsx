@@ -1,7 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import { sections, type MockDocument } from "@/mocks/documents";
@@ -10,12 +10,17 @@ const entries = sections.flatMap((section) =>
   section.docs.map((doc) => ({ ...doc, section: section.title })),
 );
 
+function isComposingKey(event: React.KeyboardEvent<HTMLInputElement>): boolean {
+  return event.nativeEvent.isComposing || event.key === "Process";
+}
+
 export function SearchDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+
   const trimmed = query.trim().toLowerCase();
   const hits = trimmed
     ? entries.filter(({ title, summary, tag }) =>
@@ -23,17 +28,6 @@ export function SearchDialog() {
       )
     : [];
   const activeIndex = hits.length > 0 ? Math.min(active, hits.length - 1) : 0;
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        handleOpenChange(!open);
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -43,13 +37,25 @@ export function SearchDialog() {
     }
   }
 
-  function go(hit: MockDocument) {
+  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      handleOpenChange(!open);
+    }
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
+
+  function navigateToHit(hit: MockDocument) {
     handleOpenChange(false);
     router.push(hit.href);
   }
 
   function onInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (isComposingKey(event)) return;
     if ((event.key === "ArrowDown" || event.key === "ArrowUp") && hits.length) {
       event.preventDefault();
       const delta = event.key === "ArrowDown" ? 1 : -1;
@@ -58,9 +64,11 @@ export function SearchDialog() {
       document
         .getElementById(`search-hit-${index}`)
         ?.scrollIntoView({ block: "nearest" });
-    } else if (event.key === "Enter" && hits[activeIndex]) {
+      return;
+    }
+    if (event.key === "Enter" && hits[activeIndex]) {
       event.preventDefault();
-      go(hits[activeIndex]);
+      navigateToHit(hits[activeIndex]);
     }
   }
 
@@ -135,7 +143,7 @@ export function SearchDialog() {
                 role="option"
                 aria-selected={index === activeIndex}
                 onMouseMove={() => setActive(index)}
-                onClick={() => go(hit)}
+                onClick={() => navigateToHit(hit)}
                 className={[
                   "block w-full rounded-md px-3 py-2.5 text-left transition-colors",
                   index === activeIndex ? "bg-subtle" : "hover:bg-subtle/60",

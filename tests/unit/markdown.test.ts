@@ -46,8 +46,10 @@ describe("readingTime", () => {
 });
 
 describe("formatDate", () => {
-  it("formats ISO dates and ignores invalid input", () => {
-    expect(formatDate("2026-12-01T09:00:00.000Z")).toContain("2026");
+  it("formats ISO dates in UTC and ignores invalid input", () => {
+    expect(formatDate("2026-12-01")).toBe("2026/12/01");
+    expect(formatDate("2026-12-01T00:00:00.000Z")).toBe("2026/12/01");
+    expect(formatDate("2026-02-30")).toBe("");
     expect(formatDate("not-a-date")).toBe("");
     expect(formatDate(null)).toBe("");
   });

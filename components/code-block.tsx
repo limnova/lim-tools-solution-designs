@@ -1,8 +1,18 @@
 "use client";
 
-import { Check, Copy, ListOrdered, WrapText, AlertCircle } from "lucide-react";
+import { AlertCircle, Check, Copy, ListOrdered, WrapText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { languageLabel } from "@/lib/code-languages";
+
+type CopyStatus = "ready" | "success" | "error";
+
+const COPY_STATES: Record<CopyStatus, { message: string; Icon: typeof Copy }> = {
+  ready: { message: "复制代码", Icon: Copy },
+  success: { message: "已复制", Icon: Check },
+  error: { message: "复制失败，请手动复制", Icon: AlertCircle },
+};
+
+const FEEDBACK_DURATION_MS = 2000;
 
 type CodeBlockProps = React.ComponentProps<"pre"> & {
   "data-language"?: string;
@@ -12,18 +22,11 @@ type CodeBlockProps = React.ComponentProps<"pre"> & {
 export function CodeBlock({ children, numbered, ...preProps }: CodeBlockProps) {
   const ref = useRef<HTMLPreElement>(null);
   const timer = useRef<number | undefined>(undefined);
-  const [status, setStatus] = useState<"ready" | "success" | "error">("ready");
+  const [status, setStatus] = useState<CopyStatus>("ready");
   const [wrap, setWrap] = useState(false);
   const [numbers, setNumbers] = useState(numbered);
   const language = languageLabel(preProps["data-language"] || "plaintext");
-  const message =
-    status === "success"
-      ? "已复制"
-      : status === "error"
-        ? "复制失败，请手动复制"
-        : "复制代码";
-  const Icon =
-    status === "success" ? Check : status === "error" ? AlertCircle : Copy;
+  const { message, Icon } = COPY_STATES[status];
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -38,7 +41,7 @@ export function CodeBlock({ children, numbered, ...preProps }: CodeBlockProps) {
       setStatus("error");
     }
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setStatus("ready"), 2000);
+    timer.current = window.setTimeout(() => setStatus("ready"), FEEDBACK_DURATION_MS);
   }
 
   return (
@@ -48,7 +51,7 @@ export function CodeBlock({ children, numbered, ...preProps }: CodeBlockProps) {
         <div className="flex items-center gap-0.5">
           <button
             type="button"
-            onClick={() => setNumbers(!numbers)}
+            onClick={() => setNumbers((current) => !current)}
             aria-label="显示行号"
             aria-pressed={numbers}
             title={numbers ? "隐藏行号" : "显示行号"}
@@ -57,7 +60,7 @@ export function CodeBlock({ children, numbered, ...preProps }: CodeBlockProps) {
           </button>
           <button
             type="button"
-            onClick={() => setWrap(!wrap)}
+            onClick={() => setWrap((current) => !current)}
             aria-label="自动换行"
             aria-pressed={wrap}
             title={wrap ? "取消自动换行" : "自动换行"}

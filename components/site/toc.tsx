@@ -6,6 +6,36 @@ import type { TocHeading } from "@/lib/markdown";
 
 export type { TocHeading };
 
+const ACTIVE_TOP_THRESHOLD_PX = 112;
+const TARGET_MIN_TOP_PX = 64;
+const PAGE_BOTTOM_TOLERANCE_PX = 2;
+
+function findActiveHeadingId(elements: HTMLElement[]): string {
+  let current = elements[0]?.id ?? "";
+
+  for (const element of elements) {
+    if (element.getBoundingClientRect().top <= ACTIVE_TOP_THRESHOLD_PX) {
+      current = element.id;
+    } else {
+      break;
+    }
+  }
+
+  const remaining =
+    document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+  if (window.scrollY > 0 && remaining <= PAGE_BOTTOM_TOLERANCE_PX) {
+    // Several final sections may share the same scroll position.
+    const target = elements.find(
+      (element) =>
+        element.matches(":target") &&
+        element.getBoundingClientRect().top >= TARGET_MIN_TOP_PX,
+    );
+    return target?.id ?? elements[elements.length - 1].id;
+  }
+
+  return current;
+}
+
 function useActiveHeading(headings: TocHeading[]) {
   const [activeId, setActiveId] = useState<string>("");
 
@@ -22,47 +52,23 @@ function useActiveHeading(headings: TocHeading[]) {
 
     function update() {
       rafId = 0;
-      const threshold = 112;
-      let current = elements[0]?.id ?? "";
-
-      for (const element of elements) {
-        if (element.getBoundingClientRect().top <= threshold) {
-          current = element.id;
-        } else {
-          break;
-        }
-      }
-
-      const remaining =
-        document.documentElement.scrollHeight -
-        window.innerHeight -
-        window.scrollY;
-      if (window.scrollY > 0 && remaining <= 2) {
-        // Several final sections may share the same scroll position.
-        const target = elements.find(
-          (element) =>
-            element.matches(":target") &&
-            element.getBoundingClientRect().top >= 64,
-        );
-        current = target?.id ?? elements[elements.length - 1].id;
-      }
-      setActiveId(current);
+      setActiveId(findActiveHeadingId(elements));
     }
 
-    function onScroll() {
+    function scheduleUpdate() {
       if (rafId !== 0) return;
       rafId = window.requestAnimationFrame(update);
     }
 
     update();
-    window.addEventListener("hashchange", onScroll);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("hashchange", scheduleUpdate);
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
     return () => {
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
-      window.removeEventListener("hashchange", onScroll);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("hashchange", scheduleUpdate);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
     };
   }, [headings]);
 
