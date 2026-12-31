@@ -17,7 +17,7 @@
 
 ## 项目技能
 
-在 lim-tools 工作区，`.agents` 是指向 `../.agents` 的本地相对链接。共享技能的来源和示例见 `.agents/skills/README.md`。单独克隆时如无共享目录，直接按本文件和本地 Next.js 文档开发。
+共享技能只存放在 lim-tools 根目录 `.agents/skills/`，来源和示例见其 `README.md`。本子仓库不包含共享技能，从本目录直接工作时按本文件和本地 Next.js 文档开发。
 
 - 组件组合和共享状态参考 `vercel-composition-patterns`，渲染与数据获取参考 `vercel-react-best-practices`。
 - 页面交互验证使用 `next-dev-loop`，首屏包体与依赖分析使用 `next-bundle-optimizer`。
